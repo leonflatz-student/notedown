@@ -73,6 +73,12 @@ public class AdminApiTests : IClassFixture<NotedownFactory>
         var colon = factory.CreateClient();
         colon.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(":"u8));
         Assert.Equal(HttpStatusCode.Unauthorized, (await colon.GetAsync("/api/admin/reviews")).StatusCode);
+
+        // Nor may the credentials the normal test factory is configured with.
+        var secret = factory.CreateClient();
+        secret.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Basic", Convert.ToBase64String("admin:secret"u8));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await secret.GetAsync("/api/admin/reviews")).StatusCode);
     }
 
     [Fact]

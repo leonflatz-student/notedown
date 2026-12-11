@@ -42,37 +42,46 @@ public class AdminController(AppDbContext db, NoteBroadcaster broadcaster) : Con
 
     /// <summary>
     /// Applies a decision to the pending item with this id, which is a revision id or a local note's id. The
-    /// <c>submittedAt</c> must still match the item's <c>UpdatedAt</c>, otherwise its author changed it after the
-    /// admin loaded the queue.
+    /// <c>submittedAt</c> must match the item's <c>UpdatedAt</c>, otherwise its author changed it after the admin
+    /// loaded the queue. Every write below repeats that check in its WHERE clause (against the value just loaded), so
+    /// an author edit landing after the check still cannot be published or declined unseen: such a write affects
+    /// no row and the call returns 409.
     /// </summary>
     private async Task<IActionResult> Decide(Guid id, ReviewDecisionRequest request, bool accept)
     {
+        var submittedAt = request.SubmittedAt.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(request.SubmittedAt, DateTimeKind.Utc)
+            : request.SubmittedAt.ToUniversalTime();
+
         var revision = await db.Revisions
             .Include(r => r.Note)
             .FirstOrDefaultAsync(r => r.Id == id && r.Status == ReviewStatus.Pending);
         if (revision is not null)
         {
-            if (!SameInstant(request.SubmittedAt, revision.UpdatedAt)) return Conflict();
+            if (!SameInstant(submittedAt, revision.UpdatedAt)) return Conflict();
             return await DecideRevision(revision, accept);
         }
 
         var note = await db.Notes.FirstOrDefaultAsync(n =>
             n.Id == id && n.State == NoteState.Local && n.ReviewStatus == ReviewStatus.Pending);
         if (note is null || string.IsNullOrWhiteSpace(note.Content)) return NotFound();
-        if (!SameInstant(request.SubmittedAt, note.UpdatedAt)) return Conflict();
+        if (!SameInstant(submittedAt, note.UpdatedAt)) return Conflict();
 
-        note.UpdatedAt = DateTime.UtcNow;
-        if (accept)
-        {
-            note.State = NoteState.Global;
-            note.ReviewStatus = null;
-        }
-        else
-        {
-            note.ReviewStatus = ReviewStatus.Declined;
-        }
+        var loaded = note.UpdatedAt;
+        var now = DateTime.UtcNow;
+        var pending = db.Notes.Where(n =>
+            n.Id == id && n.UpdatedAt == loaded && n.State == NoteState.Local && n.ReviewStatus == ReviewStatus.Pending);
+        var changed = accept
+            ? await pending.ExecuteUpdateAsync(s => s
+                .SetProperty(n => n.State, NoteState.Global)
+                .SetProperty(n => n.ReviewStatus, (ReviewStatus?)null)
+                .SetProperty(n => n.UpdatedAt, now))
+            : await pending.ExecuteUpdateAsync(s => s
+                .SetProperty(n => n.ReviewStatus, ReviewStatus.Declined)
+                .SetProperty(n => n.UpdatedAt, now));
+        if (changed == 0) return Conflict();
 
-        await db.SaveChangesAsync();
+        await db.Entry(note).ReloadAsync();
         // A global note goes to everyone, a declined local one only to its owner.
         await broadcaster.NoteUpserted(note);
         return NoContent();
@@ -82,29 +91,43 @@ public class AdminController(AppDbContext db, NoteBroadcaster broadcaster) : Con
     {
         var note = revision.Note;
         var author = revision.Creator;
+        var loaded = revision.UpdatedAt;
+        var now = DateTime.UtcNow;
+        var pending = db.Revisions.Where(r =>
+            r.Id == revision.Id && r.UpdatedAt == loaded && r.Status == ReviewStatus.Pending);
 
         if (!accept)
         {
-            revision.Status = ReviewStatus.Declined;
-            revision.UpdatedAt = DateTime.UtcNow;
-            await db.SaveChangesAsync();
+            var declined = await pending.ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Status, ReviewStatus.Declined)
+                .SetProperty(r => r.UpdatedAt, now));
+            if (declined == 0) return Conflict();
+
+            await db.Entry(revision).ReloadAsync();
             await broadcaster.RevisionChanged(note.Id, author, revision);
             return NoContent();
         }
 
+        // Accepting removes the revision first, guarded by the same check, then applies it to the note. Both steps
+        // commit together, and leaving early (409) rolls back.
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (await pending.ExecuteDeleteAsync() == 0) return Conflict();
+
         if (revision.Kind == RevisionKind.Delete)
         {
             // The database cascades the delete to every browser's revision of this note.
-            db.Notes.Remove(note);
-            await db.SaveChangesAsync();
+            await db.Notes.Where(n => n.Id == note.Id).ExecuteDeleteAsync();
+            await transaction.CommitAsync();
             await broadcaster.NoteDeleted(note);
             return NoContent();
         }
 
-        note.Content = revision.Content;
-        note.UpdatedAt = DateTime.UtcNow;
-        db.Revisions.Remove(revision);
-        await db.SaveChangesAsync();
+        await db.Notes.Where(n => n.Id == note.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(n => n.Content, revision.Content)
+            .SetProperty(n => n.UpdatedAt, now));
+        await transaction.CommitAsync();
+
+        await db.Entry(note).ReloadAsync();
         await broadcaster.NoteUpserted(note);
         await broadcaster.RevisionChanged(note.Id, author, null);
         return NoContent();
