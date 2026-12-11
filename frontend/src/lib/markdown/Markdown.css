@@ -1,0 +1,97 @@
+@layer components {
+  .markdown {
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+
+    & > :first-child {
+      margin-top: 0;
+    }
+
+    & > :last-child {
+      margin-bottom: 0;
+    }
+
+    & h1,
+    & h2,
+    & h3,
+    & h4,
+    & h5,
+    & h6 {
+      color: inherit;
+      margin: 0.6em 0 0.3em;
+      line-height: 1.2;
+    }
+
+    & h1 {
+      font-size: 1.5em;
+    }
+
+    & h2 {
+      font-size: 1.25em;
+    }
+
+    & h3 {
+      font-size: 1.1em;
+    }
+
+    & p,
+    & ul,
+    & ol,
+    & blockquote,
+    & pre {
+      margin: 0.4em 0;
+    }
+
+    & ul,
+    & ol {
+      padding-left: 1.4em;
+    }
+
+    & blockquote {
+      padding-left: 0.8em;
+      border-left: 3px solid #1f1b2b55;
+      opacity: 0.85;
+    }
+
+    & code {
+      font: 0.9em ui-monospace, 'Cascadia Code', Consolas, monospace;
+      background: #1f1b2b1f;
+      padding: 0.1em 0.3em;
+      border-radius: 4px;
+    }
+
+    & pre {
+      background: #1f1b2b1f;
+      padding: 8px 10px;
+      border-radius: 6px;
+      overflow-x: auto;
+
+      & code {
+        background: none;
+        padding: 0;
+      }
+    }
+
+    & table {
+      border-collapse: collapse;
+    }
+
+    & th,
+    & td {
+      border: 1px solid #1f1b2b55;
+      padding: 2px 6px;
+    }
+
+    & a {
+      color: inherit;
+    }
+
+    & .tag {
+      display: inline-block;
+      padding: 0 0.5em;
+      border-radius: 999px;
+      background: #1f1b2b26;
+      font-size: 0.9em;
+    }
+  }
+}

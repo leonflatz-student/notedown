@@ -1,9 +1,12 @@
 import { useState } from 'react'
+import Canvas from '../../components/Canvas/Canvas'
 import BottomBar, { type Mode } from '../../components/BottomBar/BottomBar'
 import Island from '../../components/Island/Island'
 import SettingsOverlay from '../../components/SettingsOverlay/SettingsOverlay'
 import Sidebar, { SIDEBAR_MAX, SIDEBAR_MIN } from '../../components/Sidebar/Sidebar'
 import { useLocalStorage } from '../../hooks/useLocalStorage'
+import { useNotes } from '../../hooks/useNotes'
+import { useViewport } from '../../hooks/useViewport'
 import './CanvasPage.css'
 
 const DEFAULT_SIDEBAR_WIDTH = 280
@@ -22,6 +25,9 @@ export default function CanvasPage() {
   const [storedWidth, setSidebarWidth] = useLocalStorage<number>('notedown.sidebarWidth', DEFAULT_SIDEBAR_WIDTH)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
+  const { viewport, panBy, zoomAt, containerRef } = useViewport()
+  const { notes, error, createNote, updateLayout, setContent } = useNotes()
+
   const mode = parseMode(storedMode)
   const sidebarWidth = clampWidth(storedWidth)
 
@@ -32,7 +38,23 @@ export default function CanvasPage() {
         <Island title="Overview" />
         <BottomBar mode={mode} onModeChange={setMode} onOpenSettings={() => setSettingsOpen(true)} />
       </Sidebar>
-      <Island className="canvas-area" />
+      <Canvas
+        notes={notes}
+        mode={mode}
+        viewport={viewport}
+        containerRef={containerRef}
+        onPan={panBy}
+        onZoomAt={zoomAt}
+        dimmed={() => false}
+        onCreateAt={(at) => void createNote(at)}
+        onUpdateLayout={updateLayout}
+        onContent={setContent}
+      />
+      {error && (
+        <div className="canvas-error" role="alert">
+          {error}
+        </div>
+      )}
       {settingsOpen && <SettingsOverlay onClose={() => setSettingsOpen(false)} />}
     </div>
   )

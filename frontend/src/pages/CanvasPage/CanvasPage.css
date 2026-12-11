@@ -1,16 +1,26 @@
 @layer components {
   .canvas-page {
+    position: relative;
     display: flex;
     height: 100%;
     min-width: 0;
 
-    /* Placeholder canvas: dotted background, the real canvas arrives later. */
     & > .canvas-area {
+      position: relative;
       flex: 1;
       margin: var(--gap) var(--gap) var(--gap) 0;
-      background-color: var(--island-bg);
-      background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.4px);
-      background-size: 24px 24px;
+    }
+
+    & > .canvas-error {
+      position: absolute;
+      right: calc(var(--gap) * 2);
+      bottom: calc(var(--gap) * 2);
+      max-width: 360px;
+      padding: 8px 12px;
+      border-radius: var(--island-radius);
+      border: 1px solid var(--danger);
+      background: var(--island-bg);
+      color: var(--danger);
     }
   }
 }

@@ -1,0 +1,141 @@
+import { useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
+import type { Note } from '../../api'
+import { screenToCanvas, type Point, type Rect, type Viewport } from '../../lib/viewport'
+import type { Mode } from '../BottomBar/BottomBar'
+import Island from '../Island/Island'
+import NoteCard from '../NoteCard/NoteCard'
+import './Canvas.css'
+
+const DOT_SPACING = 24
+const DOT_RADIUS = 1.2
+const PINCH_SPEED = 0.004
+const LINE_HEIGHT_PX = 16
+
+interface CanvasProps {
+  notes: Note[]
+  mode: Mode
+  viewport: Viewport
+  containerRef: RefObject<HTMLDivElement | null>
+  onPan(dx: number, dy: number): void
+  onZoomAt(screenPoint: Point, factor: number): void
+  /** Notes for which this returns true are drawn faded (search). */
+  dimmed(n: Note): boolean
+  /** `noteId` is null for the empty canvas. */
+  onContextMenu?(e: MouseEvent, noteId: string | null): void
+  /** Double-click on empty canvas (temporary: Task 8 replaces it with the context menu). */
+  onCreateAt(canvasPoint: Point): void
+  onUpdateLayout(id: string, l: Partial<Rect>): void
+  onContent(id: string, text: string): void
+}
+
+function onNote(target: EventTarget): boolean {
+  return target instanceof Element && target.closest('.note-card') !== null
+}
+
+/** True when the wheel event should scroll a note body or textarea instead of panning the canvas. */
+function scrollsInside(target: EventTarget, deltaY: number): boolean {
+  const el = target instanceof Element ? target.closest('textarea, .note-body') : null
+  if (!el || el.scrollHeight <= el.clientHeight) return false
+  return deltaY < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight
+}
+
+export default function Canvas({
+  notes,
+  mode,
+  viewport,
+  containerRef,
+  onPan,
+  onZoomAt,
+  dimmed,
+  onContextMenu,
+  onCreateAt,
+  onUpdateLayout,
+  onContent,
+}: CanvasProps) {
+  const panning = useRef<{ x: number; y: number } | null>(null)
+
+  // React's onWheel is passive, so preventDefault needs a native non-passive listener.
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const handler = (e: WheelEvent) => {
+      const scale = e.deltaMode === 1 ? LINE_HEIGHT_PX : 1
+      if (e.ctrlKey) {
+        e.preventDefault() // also blocks the browser's page zoom on pinch
+        const r = el.getBoundingClientRect()
+        onZoomAt({ x: e.clientX - r.left, y: e.clientY - r.top }, Math.exp(-e.deltaY * scale * PINCH_SPEED))
+        return
+      }
+      if (scrollsInside(e.target!, e.deltaY)) return
+      e.preventDefault()
+      onPan(-e.deltaX * scale, -e.deltaY * scale)
+    }
+    el.addEventListener('wheel', handler, { passive: false })
+    return () => el.removeEventListener('wheel', handler)
+  }, [containerRef, onPan, onZoomAt])
+
+  const pointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || onNote(e.target)) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    panning.current = { x: e.clientX, y: e.clientY }
+  }
+
+  const pointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    const last = panning.current
+    if (!last) return
+    onPan(e.clientX - last.x, e.clientY - last.y)
+    panning.current = { x: e.clientX, y: e.clientY }
+  }
+
+  const stopPanning = () => {
+    panning.current = null
+  }
+
+  const doubleClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (onNote(e.target)) return
+    const r = e.currentTarget.getBoundingClientRect()
+    onCreateAt(screenToCanvas(viewport, { x: e.clientX - r.left, y: e.clientY - r.top }))
+  }
+
+  const { x, y, zoom } = viewport
+  const spacing = DOT_SPACING * zoom
+  const radius = Math.max(DOT_RADIUS * zoom, 0.6)
+
+  return (
+    <Island className="canvas-area">
+      <div
+        ref={containerRef}
+        className="canvas"
+        style={{
+          backgroundImage: `radial-gradient(circle, var(--dot) ${radius}px, transparent ${radius + 0.3}px)`,
+          backgroundSize: `${spacing}px ${spacing}px`,
+          backgroundPosition: `${-x * zoom}px ${-y * zoom}px`,
+        }}
+        onPointerDown={pointerDown}
+        onPointerMove={pointerMove}
+        onPointerUp={stopPanning}
+        onPointerCancel={stopPanning}
+        onDoubleClick={doubleClick}
+        onContextMenu={(e) => onContextMenu?.(e, null)}
+      >
+        <div
+          className="canvas-layer"
+          style={{ transform: `translate(${-x * zoom}px, ${-y * zoom}px) scale(${zoom})` }}
+        >
+          {notes.map((n) => (
+            <NoteCard
+              key={n.id}
+              note={n}
+              mode={mode}
+              zoom={zoom}
+              dimmed={dimmed(n)}
+              onCommitLayout={(r) => onUpdateLayout(n.id, r)}
+              onContent={(text) => onContent(n.id, text)}
+              onContextMenu={(e) => onContextMenu?.(e, n.id)}
+            />
+          ))}
+        </div>
+      </div>
+    </Island>
+  )
+}

@@ -1,0 +1,125 @@
+@layer components {
+  .note-card {
+    --c: var(--note-yellow);
+    --s: var(--note-yellow-stripe);
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    border-radius: 8px;
+    color: var(--note-text);
+    background: var(--c);
+    box-shadow: 0 1px 3px #0000004d;
+    overflow: hidden;
+    transition: opacity 0.15s;
+
+    &[data-color='red'] {
+      --c: var(--note-red);
+      --s: var(--note-red-stripe);
+    }
+
+    &[data-color='orange'] {
+      --c: var(--note-orange);
+      --s: var(--note-orange-stripe);
+    }
+
+    &[data-color='green'] {
+      --c: var(--note-green);
+      --s: var(--note-green-stripe);
+    }
+
+    &[data-color='blue'] {
+      --c: var(--note-blue);
+      --s: var(--note-blue-stripe);
+    }
+
+    &[data-striped='true'] {
+      background: repeating-linear-gradient(135deg, var(--c) 0 12px, var(--s) 12px 24px);
+    }
+
+    &[data-dimmed='true'] {
+      opacity: 0.25;
+    }
+
+    &[data-dragging='true'] {
+      box-shadow: 0 6px 18px #00000059;
+      z-index: 1;
+    }
+
+    & > .note-header {
+      flex: none;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      height: 20px;
+      padding: 0 6px;
+      background: #0000001f;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+
+      & > .note-badge {
+        font-size: 10px;
+        line-height: 1;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: #1f1b2b;
+        color: #f4f3f6;
+        white-space: nowrap;
+      }
+    }
+
+    &[data-dragging='true'] > .note-header {
+      cursor: grabbing;
+    }
+
+    & > .note-body {
+      flex: 1;
+      min-height: 0;
+      padding: 8px 10px;
+      overflow: auto;
+    }
+
+    & > .note-editor {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: 0;
+      outline: none;
+      resize: none;
+      background: transparent;
+      color: inherit;
+      font: 13px/1.45 ui-monospace, 'Cascadia Code', Consolas, monospace;
+    }
+
+    & > .note-handle {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      touch-action: none;
+
+      &[data-corner='nw'] {
+        top: 0;
+        left: 0;
+        cursor: nwse-resize;
+      }
+
+      &[data-corner='ne'] {
+        top: 0;
+        right: 0;
+        cursor: nesw-resize;
+      }
+
+      &[data-corner='sw'] {
+        bottom: 0;
+        left: 0;
+        cursor: nesw-resize;
+      }
+
+      &[data-corner='se'] {
+        bottom: 0;
+        right: 0;
+        cursor: nwse-resize;
+      }
+    }
+  }
+}
