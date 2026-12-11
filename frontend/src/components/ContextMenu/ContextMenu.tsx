@@ -41,7 +41,7 @@ export default function ContextMenu({ at, items, onClose }: ContextMenuProps) {
       x: Math.max(EDGE_MARGIN, Math.min(at.x, window.innerWidth - width - EDGE_MARGIN)),
       y: Math.max(EDGE_MARGIN, Math.min(at.y, window.innerHeight - height - EDGE_MARGIN)),
     })
-  }, [at])
+  }, [at, items.length])
 
   useEffect(() => {
     const menu = menuRef.current

@@ -3,12 +3,14 @@ import type { Note } from '../../api'
 import Canvas from '../../components/Canvas/Canvas'
 import BottomBar, { type Mode } from '../../components/BottomBar/BottomBar'
 import ContextMenu, { type MenuItem } from '../../components/ContextMenu/ContextMenu'
-import Island from '../../components/Island/Island'
+import Minimap from '../../components/Minimap/Minimap'
+import SearchIsland from '../../components/SearchIsland/SearchIsland'
 import SettingsOverlay from '../../components/SettingsOverlay/SettingsOverlay'
 import Sidebar, { SIDEBAR_MAX, SIDEBAR_MIN } from '../../components/Sidebar/Sidebar'
 import { useLocalStorage } from '../../hooks/useLocalStorage'
 import { useNotes } from '../../hooks/useNotes'
 import { useViewport } from '../../hooks/useViewport'
+import { matchesQuery } from '../../lib/noteDisplay'
 import { screenToCanvas, type Point } from '../../lib/viewport'
 import './CanvasPage.css'
 
@@ -40,9 +42,14 @@ export default function CanvasPage() {
   const [storedWidth, setSidebarWidth] = useLocalStorage<number>('notedown.sidebarWidth', DEFAULT_SIDEBAR_WIDTH)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
-  const { viewport, panBy, zoomAt, containerRef } = useViewport()
+  const { viewport, size, panBy, zoomAt, centerOn, fitRect, containerRef } = useViewport()
   const { notes, error, createNote, updateLayout, setColor, setContent, deleteNote, withdrawRevision } = useNotes()
   const [menu, setMenu] = useState<MenuState | null>(null)
+  const [query, setQuery] = useState('')
+
+  // Stable per query so the memoised note cards only re-render when the match set can change.
+  const dimmed = useCallback((n: Note) => !matchesQuery(n, query), [query])
+  const pickNote = (n: Note) => centerOn({ x: n.x + n.width / 2, y: n.y + n.height / 2 })
 
   const mode = parseMode(storedMode)
   const sidebarWidth = clampWidth(storedWidth)
@@ -62,6 +69,8 @@ export default function CanvasPage() {
   const closeMenu = useCallback(() => setMenu(null), [])
 
   const menuNote = menu?.noteId ? notes.find((n) => n.id === menu.noteId) : undefined
+  // The note the menu was opened on is gone (deleted, withdrawn, removed elsewhere): drop the stale state.
+  if (menu?.noteId && !menuNote) setMenu(null)
   const menuItems: MenuItem[] = []
   if (menu && (menu.noteId === null || menuNote)) {
     const otherMode: Mode = mode === 'edit' ? 'view' : 'edit'
@@ -87,8 +96,15 @@ export default function CanvasPage() {
   return (
     <div className="canvas-page" data-mode={mode}>
       <Sidebar width={sidebarWidth} onWidthChange={(w) => setSidebarWidth(clampWidth(w))}>
-        <Island title="Notes" />
-        <Island title="Overview" />
+        <SearchIsland notes={notes} query={query} onQuery={setQuery} onPick={pickNote} />
+        <Minimap
+          notes={notes}
+          viewport={viewport}
+          screenSize={size}
+          dimmed={dimmed}
+          onCenter={centerOn}
+          onFit={fitRect}
+        />
         <BottomBar mode={mode} onModeChange={setMode} onOpenSettings={() => setSettingsOpen(true)} />
       </Sidebar>
       <Canvas
@@ -98,7 +114,7 @@ export default function CanvasPage() {
         containerRef={containerRef}
         onPan={panBy}
         onZoomAt={zoomAt}
-        dimmed={() => false}
+        dimmed={dimmed}
         onContextMenu={openMenu}
         onUpdateLayout={updateLayout}
         onContent={setContent}

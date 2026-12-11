@@ -1,0 +1,48 @@
+@layer components {
+  .minimap {
+    display: flex;
+    flex-direction: column;
+
+    & > .minimap-surface {
+      position: relative;
+      flex: 1 1 0;
+      min-height: 0;
+      margin: 0 var(--gap) var(--gap);
+      overflow: hidden;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    & .minimap-note {
+      position: absolute;
+      min-width: 2px;
+      min-height: 2px;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      background-origin: border-box;
+      pointer-events: none;
+      transition: opacity 0.15s;
+
+      &[data-dimmed='true'] {
+        opacity: 0.25;
+      }
+    }
+
+    & .minimap-view,
+    & .minimap-selection {
+      position: absolute;
+      pointer-events: none;
+      border: 1.5px solid var(--accent);
+      border-radius: 2px;
+    }
+
+    & .minimap-selection {
+      border-style: dashed;
+      background: var(--accent-soft);
+    }
+  }
+}

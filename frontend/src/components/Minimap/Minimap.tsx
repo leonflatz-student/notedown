@@ -1,0 +1,143 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import type { Note } from '../../api'
+import {
+  fitMap,
+  rectToMinimap,
+  rectToWorld,
+  toWorld,
+  visibleRect,
+  worldBounds,
+  type MinimapMap,
+} from '../../lib/minimap'
+import { isStriped } from '../../lib/noteDisplay'
+import type { Point, Rect, Size, Viewport } from '../../lib/viewport'
+import Island from '../Island/Island'
+import './Minimap.css'
+
+/** A pointer that moves less than this many pixels is a click, not a drag. */
+const DRAG_THRESHOLD = 4
+
+interface MinimapProps {
+  notes: Note[]
+  viewport: Viewport
+  /** Size of the canvas element in screen pixels. */
+  screenSize: Size
+  /** Notes for which this returns true are drawn faded (search). */
+  dimmed(n: Note): boolean
+  onCenter(canvasPoint: Point): void
+  /** The canvas rectangle the view should be fitted to. */
+  onFit(rect: Rect): void
+}
+
+function distance(a: Point, b: Point): number {
+  return Math.hypot(a.x - b.x, a.y - b.y)
+}
+
+function rectBetween(a: Point, b: Point): Rect {
+  return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(a.x - b.x), height: Math.abs(a.y - b.y) }
+}
+
+function px(r: Rect) {
+  return { left: r.x, top: r.y, width: r.width, height: r.height }
+}
+
+/** Every note scaled into the bounds of all notes plus the current view. Click to center, drag to zoom to an area. */
+export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter, onFit }: MinimapProps) {
+  const surfaceRef = useRef<HTMLDivElement>(null)
+  const [box, setBox] = useState<Size>({ width: 0, height: 0 })
+  const dragStart = useRef<Point | null>(null)
+  const [selection, setSelection] = useState<Rect | null>(null)
+
+  useEffect(() => {
+    const el = surfaceRef.current
+    if (!el) return
+    const observer = new ResizeObserver(() => setBox({ width: el.clientWidth, height: el.clientHeight }))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const view = visibleRect(viewport, screenSize)
+  const map: MinimapMap | null = useMemo(
+    () => fitMap(worldBounds(notes, visibleRect(viewport, screenSize)), box),
+    [notes, viewport, screenSize, box],
+  )
+
+  /** Pointer position inside the surface, clamped to it. */
+  function localPoint(e: PointerEvent<HTMLDivElement>): Point {
+    const el = e.currentTarget
+    const r = el.getBoundingClientRect()
+    return {
+      x: Math.min(Math.max(e.clientX - r.left - el.clientLeft, 0), box.width),
+      y: Math.min(Math.max(e.clientY - r.top - el.clientTop, 0), box.height),
+    }
+  }
+
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0 || !map) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragStart.current = localPoint(e)
+  }
+
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    const start = dragStart.current
+    if (!start) return
+    const p = localPoint(e)
+    setSelection(distance(start, p) >= DRAG_THRESHOLD ? rectBetween(start, p) : null)
+  }
+
+  function onPointerUp(e: PointerEvent<HTMLDivElement>) {
+    const start = dragStart.current
+    dragStart.current = null
+    setSelection(null)
+    if (!start || !map) return
+    const end = localPoint(e)
+    if (distance(start, end) < DRAG_THRESHOLD) {
+      onCenter(toWorld(map, end))
+      return
+    }
+    const r = rectBetween(start, end)
+    // A sliver in one direction is not a region worth zooming to.
+    if (r.width < DRAG_THRESHOLD || r.height < DRAG_THRESHOLD) return
+    onFit(rectToWorld(map, r))
+  }
+
+  function cancel() {
+    dragStart.current = null
+    setSelection(null)
+  }
+
+  return (
+    <Island className="minimap" title="Overview">
+      <div
+        ref={surfaceRef}
+        className="minimap-surface"
+        role="img"
+        aria-label="Minimap. Click to center the view, drag to zoom to an area."
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={cancel}
+      >
+        {map &&
+          notes.map((n) => {
+            const color = `var(--note-${n.color})`
+            const r = rectToMinimap(map, n)
+            return (
+              <div
+                key={n.id}
+                className="minimap-note"
+                data-dimmed={dimmed(n)}
+                style={{
+                  ...px(r),
+                  background: isStriped(n) ? `linear-gradient(135deg, ${color} 50%, transparent 50%)` : color,
+                  borderColor: color,
+                }}
+              />
+            )
+          })}
+        {map && <div className="minimap-view" style={px(rectToMinimap(map, view))} />}
+        {selection && <div className="minimap-selection" style={px(selection)} />}
+      </div>
+    </Island>
+  )
+}
