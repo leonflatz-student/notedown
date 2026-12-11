@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import type { Note } from '../../api'
-import { screenToCanvas, type Point, type Rect, type Viewport } from '../../lib/viewport'
+import type { Point, Rect, Viewport } from '../../lib/viewport'
 import type { Mode } from '../BottomBar/BottomBar'
 import Island from '../Island/Island'
 import NoteCard from '../NoteCard/NoteCard'
@@ -22,8 +22,6 @@ interface CanvasProps {
   dimmed(n: Note): boolean
   /** `noteId` is null for the empty canvas. */
   onContextMenu?(e: MouseEvent, noteId: string | null): void
-  /** Double-click on empty canvas (temporary: Task 8 replaces it with the context menu). */
-  onCreateAt(canvasPoint: Point): void
   onUpdateLayout(id: string, l: Partial<Rect>): void
   onContent(id: string, text: string): void
 }
@@ -48,7 +46,6 @@ export default function Canvas({
   onZoomAt,
   dimmed,
   onContextMenu,
-  onCreateAt,
   onUpdateLayout,
   onContent,
 }: CanvasProps) {
@@ -98,12 +95,6 @@ export default function Canvas({
     panning.current = null
   }
 
-  const doubleClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (onNote(e.target)) return
-    const r = e.currentTarget.getBoundingClientRect()
-    onCreateAt(screenToCanvas(viewport, { x: e.clientX - r.left, y: e.clientY - r.top }))
-  }
-
   const { x, y, zoom } = viewport
   const spacing = DOT_SPACING * zoom
   const radius = Math.max(DOT_RADIUS * zoom, 0.6)
@@ -123,7 +114,6 @@ export default function Canvas({
         onPointerUp={stopPanning}
         onPointerCancel={stopPanning}
         onLostPointerCapture={stopPanning}
-        onDoubleClick={doubleClick}
         onContextMenu={(e) => onContextMenu?.(e, null)}
       >
         <div

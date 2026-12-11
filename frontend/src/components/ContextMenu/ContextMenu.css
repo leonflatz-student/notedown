@@ -1,0 +1,60 @@
+@layer components {
+  .context-menu {
+    position: fixed;
+    z-index: 50;
+    min-width: 200px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    background: var(--island-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 8px 24px #00000040;
+
+    & .menu-item {
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-h);
+      text-align: left;
+
+      &:hover,
+      &:focus-visible {
+        background: var(--hover);
+      }
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+
+      &[data-danger] {
+        color: var(--danger);
+      }
+    }
+
+    & .swatch-row {
+      display: flex;
+      gap: 8px;
+      padding: 8px 10px;
+    }
+
+    & .swatch {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: 1px solid var(--note-ink-border);
+      border-radius: 50%;
+
+      &:hover {
+        transform: scale(1.12);
+      }
+
+      &[aria-pressed='true'] {
+        box-shadow:
+          0 0 0 2px var(--island-bg),
+          0 0 0 4px var(--text-h);
+      }
+    }
+  }
+}
