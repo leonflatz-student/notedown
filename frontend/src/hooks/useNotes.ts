@@ -7,20 +7,33 @@ import {
   type NoteColor,
   type Revision,
 } from '../api'
+import { backoffDelay, isRetryableStatus } from '../lib/backoff'
 import type { Rect } from '../lib/viewport'
 import { displayContent } from '../lib/noteDisplay'
 
 const SAVE_DELAY_MS = 400
 const NEW_NOTE_SIZE = { width: 260, height: 180 }
 const DISCONNECTED = 'Live updates disconnected — reload'
+const SAVE_RETRYING = 'Could not save your note — retrying'
 
-/** A content save that is waiting for its debounce timer or is on the wire. */
+/**
+ * A content save that is waiting for its debounce timer, is on the wire, or failed. The entry (and with it the
+ * typed-text lock) stays until the text is saved or the note goes away, so a failure never loses what was typed.
+ */
 interface Save {
   timer: number | null
   text: string
   inflight: boolean
   /** The timer fired while a request was in flight; send again when it returns. */
   queued: boolean
+  /** null: no failure outstanding. 'retry': network/5xx, resent on a backoff timer. 'rejected': 4xx, resent on the next keystroke. */
+  failure: 'retry' | 'rejected' | null
+  /** Backoff timer for the next automatic resend. */
+  retryTimer: number | null
+  /** Consecutive failed attempts, for the backoff delay. */
+  attempts: number
+  /** The message this save put in the error banner. */
+  message: string | null
 }
 
 interface MergeOptions {
@@ -157,8 +170,90 @@ export function useNotes() {
   const cancelSave = useCallback((id: string) => {
     const save = saves.current.get(id)
     if (save?.timer != null) clearTimeout(save.timer)
+    if (save?.retryTimer != null) clearTimeout(save.retryTimer)
     saves.current.delete(id)
   }, [])
+
+  const alive = useRef(true)
+
+  const flush = useCallback(
+    async function flushNote(id: string, keepalive = false): Promise<void> {
+      const save = saves.current.get(id)
+      if (!save) return
+      if (save.retryTimer != null) clearTimeout(save.retryTimer)
+      save.retryTimer = null
+      save.timer = null
+      if (save.inflight) {
+        save.queued = true
+        return
+      }
+      save.inflight = true
+      const sent = save.text
+      try {
+        const res = await notesApi.patch(id, { content: sent }, keepalive ? { keepalive } : undefined)
+        if (saves.current.get(id) !== save) return // note deleted or edits discarded meanwhile
+        save.inflight = false
+        save.failure = null
+        save.attempts = 0
+        const failed = save.message
+        save.message = null
+        if (failed) setError((e) => (e === failed ? null : e))
+        const more = save.timer !== null || save.queued || save.text !== sent
+        if (!more) saves.current.delete(id)
+        supersedeLoads() // a list request started before this save must not revert the saved text
+        applyIncoming(res, false) // while `more`, the content stays locked to the typed text
+        if (more && save.timer === null) {
+          save.queued = false
+          void flushNote(id)
+        }
+      } catch (err) {
+        if (saves.current.get(id) !== save) return
+        save.inflight = false
+        if (err instanceof ApiError && err.status === 404) {
+          // The note is gone: nothing to keep the text for.
+          saves.current.delete(id)
+          await fail(err)
+          return
+        }
+        const retryable = !(err instanceof ApiError) || isRetryableStatus(err.status)
+        save.failure = retryable ? 'retry' : 'rejected'
+        save.message = retryable ? SAVE_RETRYING : messageOf(err)
+        setError(save.message)
+        if (save.timer !== null || save.queued || save.text !== sent) {
+          // The user kept typing during the failed request: send that text now (or when its timer fires).
+          if (save.timer === null) {
+            save.queued = false
+            void flushNote(id)
+          }
+          return
+        }
+        // Keep the entry: the text stays locked and is never replaced by a reload.
+        if (retryable && alive.current) {
+          save.retryTimer = window.setTimeout(() => void flushNote(id), backoffDelay(save.attempts++))
+        }
+      }
+    },
+    [applyIncoming, fail, supersedeLoads],
+  )
+
+  /** Sends text that is still waiting (debounce, backoff or after a retryable failure) right now. */
+  const flushPending = useCallback(
+    (keepalive: boolean) => {
+      for (const [id, save] of saves.current) {
+        // A request already on the wire carries its text; only newer text (timer) needs another one.
+        const waiting = save.timer != null || (!save.inflight && (save.queued || save.failure === 'retry'))
+        if (waiting) void flush(id, keepalive)
+      }
+    },
+    [flush],
+  )
+
+  /** The connection is back, so the API is probably reachable again: resend failed saves without waiting for backoff. */
+  const retryFailedSaves = useCallback(() => {
+    for (const [id, save] of saves.current) {
+      if (save.failure === 'retry' && !save.inflight) void flush(id)
+    }
+  }, [flush])
 
   // Hub connection and initial load. The effect is safe to run twice (StrictMode).
   useEffect(() => {
@@ -178,6 +273,7 @@ export function useNotes() {
       },
       onReconnected: () => {
         setError((e) => (e === DISCONNECTED ? null : e)) // leave unrelated errors alone
+        retryFailedSaves()
         void load()
       },
       onClosed: () => {
@@ -192,6 +288,7 @@ export function useNotes() {
         .then(() => {
           if (cancelled || failedStarts === 0) return
           setError((e) => (e === DISCONNECTED ? null : e)) // the API came up late: catch up on what was missed
+          retryFailedSaves()
           void load()
         })
         .catch(() => {
@@ -209,64 +306,25 @@ export function useNotes() {
       clearTimeout(retry)
       connection.stop().catch(() => {})
     }
-  }, [applyIncoming, cancelSave, load, patchLocal, setNotes])
+  }, [applyIncoming, cancelSave, load, patchLocal, retryFailedSaves, setNotes])
 
-  // On unmount, send text that is still waiting for its debounce timer instead of dropping it.
+  // Send waiting text instead of dropping it when the page goes away. pagehide covers reload and tab close,
+  // visibilitychange covers mobile browsers that never fire pagehide; keepalive lets the requests outlive the page.
   useEffect(() => {
-    const pending = saves.current
-    return () => {
-      for (const [id, save] of pending) {
-        if (save.timer != null || save.queued) {
-          if (save.timer != null) clearTimeout(save.timer)
-          notesApi.patch(id, { content: save.text }).catch(() => {})
-        }
-      }
-      pending.clear()
+    alive.current = true
+    const onHide = () => flushPending(true)
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushPending(true)
     }
-  }, [])
-
-  const flush = useCallback(
-    async function flushNote(id: string): Promise<void> {
-      const save = saves.current.get(id)
-      if (!save) return
-      save.timer = null
-      if (save.inflight) {
-        save.queued = true
-        return
-      }
-      save.inflight = true
-      const sent = save.text
-      try {
-        const res = await notesApi.patch(id, { content: sent })
-        if (saves.current.get(id) !== save) return // note deleted or edits discarded meanwhile
-        save.inflight = false
-        const more = save.timer !== null || save.queued || save.text !== sent
-        if (!more) saves.current.delete(id)
-        supersedeLoads() // a list request started before this save must not revert the saved text
-        applyIncoming(res, false) // while `more`, the content stays locked to the typed text
-        if (more && save.timer === null) {
-          save.queued = false
-          void flushNote(id)
-        }
-      } catch (err) {
-        if (saves.current.get(id) !== save) return
-        save.inflight = false
-        if (save.timer !== null || save.queued || save.text !== sent) {
-          // The user kept typing during the failed request: a reload would overwrite that text.
-          // Keep the entry (content stays locked), show the error, and let the next save carry the latest text.
-          setError(messageOf(err))
-          if (save.timer === null) {
-            save.queued = false
-            void flushNote(id)
-          }
-          return
-        }
-        saves.current.delete(id)
-        await fail(err)
-      }
-    },
-    [applyIncoming, fail, supersedeLoads],
-  )
+    window.addEventListener('pagehide', onHide)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', onHide)
+      document.removeEventListener('visibilitychange', onVisibility)
+      alive.current = false
+      flushPending(true)
+    }
+  }, [flushPending])
 
   const setContent = useCallback(
     (id: string, text: string) => {
@@ -279,11 +337,13 @@ export function useNotes() {
       )
       let save = saves.current.get(id)
       if (!save) {
-        save = { timer: null, text, inflight: false, queued: false }
+        save = { timer: null, text, inflight: false, queued: false, failure: null, retryTimer: null, attempts: 0, message: null }
         saves.current.set(id, save)
       }
       save.text = text
       if (save.timer != null) clearTimeout(save.timer)
+      if (save.retryTimer != null) clearTimeout(save.retryTimer) // newer text supersedes the pending resend
+      save.retryTimer = null
       save.timer = window.setTimeout(() => void flush(id), SAVE_DELAY_MS)
     },
     [patchLocal, flush],
@@ -371,5 +431,7 @@ export function useNotes() {
     [applyIncoming, cancelSave, fail, patchLocal],
   )
 
-  return { notes, error, createNote, updateLayout, setColor, setContent, deleteNote, withdrawRevision }
+  const dismissError = useCallback(() => setError(null), [])
+
+  return { notes, error, dismissError, createNote, updateLayout, setColor, setContent, deleteNote, withdrawRevision }
 }

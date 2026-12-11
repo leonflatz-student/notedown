@@ -1,5 +1,6 @@
 import { HubConnectionBuilder, type HubConnection } from '@microsoft/signalr'
 import { getClientId } from './clientId'
+import { backoffDelay } from './lib/backoff'
 
 export type NoteColor = 'red' | 'orange' | 'yellow' | 'green' | 'blue'
 export type NoteState = 'local' | 'global'
@@ -99,8 +100,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const notesApi = {
   list: () => request<Note[]>('/notes'),
   create: (n: CreateNote) => request<Note>('/notes', { method: 'POST', body: JSON.stringify(n) }),
-  patch: (id: string, p: PatchNote) =>
-    request<Note>(`/notes/${id}`, { method: 'PATCH', body: JSON.stringify(p) }),
+  /** `keepalive` lets the request outlive the page (tab close, reload); the browser caps such bodies at 64 KB. */
+  patch: (id: string, p: PatchNote, options?: { keepalive?: boolean }) =>
+    request<Note>(`/notes/${id}`, { method: 'PATCH', body: JSON.stringify(p), keepalive: options?.keepalive }),
   /** Resolves to null when the note was deleted outright (204), or the note carrying a deletion request (202). */
   remove: async (id: string): Promise<Note | null> => {
     const res = await send(`/notes/${id}`, { method: 'DELETE' })
@@ -134,7 +136,8 @@ export interface NotesHubHandlers {
 export function connectNotesHub(h: NotesHubHandlers): HubConnection {
   const connection = new HubConnectionBuilder()
     .withUrl(`/hubs/notes?clientId=${encodeURIComponent(getClientId())}`)
-    .withAutomaticReconnect()
+    // Keep trying for as long as the page is open: 1s, 2s, 4s ... up to 30s between attempts.
+    .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (ctx) => backoffDelay(ctx.previousRetryCount) })
     .build()
   connection.on('noteUpserted', (n: Note) => h.onUpserted(n))
   connection.on('noteDeleted', (id: string) => h.onDeleted(id))
