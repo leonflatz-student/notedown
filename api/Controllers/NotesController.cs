@@ -3,13 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using Notedown.Api.Data;
 using Notedown.Api.Dtos;
 using Notedown.Api.Http;
+using Notedown.Api.Hubs;
 using Notedown.Api.Models;
 
 namespace Notedown.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class NotesController(AppDbContext db) : ControllerBase
+public class NotesController(AppDbContext db, NoteBroadcaster broadcaster) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<List<NoteDto>>> GetAll()
@@ -56,6 +57,8 @@ public class NotesController(AppDbContext db) : ControllerBase
         db.Notes.Add(note);
         await db.SaveChangesAsync();
 
+        await broadcaster.NoteUpserted(note);
+
         return Created($"/api/notes/{note.Id}", note.ToDto(null));
     }
 
@@ -79,10 +82,16 @@ public class NotesController(AppDbContext db) : ControllerBase
 
         note.UpdatedAt = now;
 
+        var layoutChanged = request.X is not null || request.Y is not null || request.Width is not null
+            || request.Height is not null || request.Color is not null;
+
         NoteRevision? mine;
         if (request.Content is { } content && note.State == NoteState.Global)
         {
             mine = await UpsertRevisionAsync(note, clientId, RevisionKind.Edit, content);
+            // Global content only changes the caller's private revision, so a content-only patch has no public event.
+            if (layoutChanged) await broadcaster.NoteUpserted(note);
+            await broadcaster.RevisionChanged(id, clientId, mine);
         }
         else
         {
@@ -95,6 +104,7 @@ public class NotesController(AppDbContext db) : ControllerBase
 
             await db.SaveChangesAsync();
             mine = await FindRevisionAsync(id, clientId);
+            await broadcaster.NoteUpserted(note);
         }
 
         return note.ToDto(mine);
@@ -112,10 +122,12 @@ public class NotesController(AppDbContext db) : ControllerBase
         {
             db.Notes.Remove(note);
             await db.SaveChangesAsync();
+            await broadcaster.NoteDeleted(note);
             return NoContent();
         }
 
         var revision = await UpsertRevisionAsync(note, clientId, RevisionKind.Delete, null);
+        await broadcaster.RevisionChanged(id, clientId, revision);
         return Accepted(note.ToDto(revision));
     }
 
@@ -134,6 +146,7 @@ public class NotesController(AppDbContext db) : ControllerBase
             await db.SaveChangesAsync();
         }
 
+        await broadcaster.RevisionChanged(id, clientId, null);
         return note.ToDto(null);
     }
 

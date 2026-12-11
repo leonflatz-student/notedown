@@ -7,7 +7,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.AspNetCore.SignalR;
 using Notedown.Api.Data;
+using Notedown.Api.Hubs;
 
 namespace Notedown.Api.Tests;
 
@@ -15,6 +17,9 @@ public class NotedownFactory : WebApplicationFactory<Program>
 {
     // A single open connection keeps the in-memory database alive for the factory's lifetime.
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
+
+    /// <summary>Stands in for the real hub context; tests assert on what the controllers pushed.</summary>
+    public RecordingHubContext Hub { get; } = new();
 
     public NotedownFactory()
     {
@@ -38,6 +43,9 @@ public class NotedownFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
             services.AddDbContext<AppDbContext>(options => options.UseSqlite(_connection));
+
+            services.RemoveAll<IHubContext<NotesHub>>();
+            services.AddSingleton<IHubContext<NotesHub>>(Hub);
         });
     }
 
