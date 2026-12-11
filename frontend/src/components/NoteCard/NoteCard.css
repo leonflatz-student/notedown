@@ -8,7 +8,7 @@
     border-radius: 8px;
     color: var(--note-text);
     background: var(--c);
-    box-shadow: 0 1px 3px #0000004d;
+    box-shadow: var(--note-shadow);
     overflow: hidden;
     transition: opacity 0.15s;
 
@@ -41,7 +41,7 @@
     }
 
     &[data-dragging='true'] {
-      box-shadow: 0 6px 18px #00000059;
+      box-shadow: var(--note-shadow-drag);
       z-index: 1;
     }
 
@@ -52,7 +52,7 @@
       align-items: center;
       height: 20px;
       padding: 0 6px;
-      background: #0000001f;
+      background: var(--note-header-bg);
       cursor: grab;
       touch-action: none;
       user-select: none;
@@ -62,8 +62,8 @@
         line-height: 1;
         padding: 2px 6px;
         border-radius: 999px;
-        background: #1f1b2b;
-        color: #f4f3f6;
+        background: var(--note-badge-bg);
+        color: var(--note-badge-text);
         white-space: nowrap;
       }
     }

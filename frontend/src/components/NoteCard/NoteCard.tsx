@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { memo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import type { Note } from '../../api'
 import type { Mode } from '../BottomBar/BottomBar'
 import Markdown from '../../lib/markdown/Markdown'
@@ -20,14 +20,16 @@ interface NoteCardProps {
   zoom: number
   dimmed: boolean
   /** Called with the in-progress rect while dragging or resizing. */
-  onMove?(rect: Rect): void
+  onMove?(id: string, rect: Rect): void
   /** Called once, on pointer-up, with the final rect (only if it changed). */
-  onCommitLayout(rect: Rect): void
-  onContent(text: string): void
-  onContextMenu(e: MouseEvent): void
+  onCommitLayout(id: string, rect: Rect): void
+  onContent(id: string, text: string): void
+  onContextMenu(e: MouseEvent, id: string): void
 }
 
-export default function NoteCard({
+/** Callbacks take the note id so the parent can pass one stable function to every card; memo then skips
+ * re-rendering (and re-parsing Markdown for) cards whose note, mode, zoom and dimmed flag are unchanged. */
+function NoteCard({
   note,
   mode,
   zoom,
@@ -63,7 +65,7 @@ export default function NoteCard({
     const next = applyGesture(d.gesture, d.origin, (e.clientX - d.startX) / zoom, (e.clientY - d.startY) / zoom)
     draftRef.current = next
     setDraft(next)
-    onMove?.(next)
+    onMove?.(note.id, next)
   }
 
   const end = () => {
@@ -75,7 +77,7 @@ export default function NoteCard({
     setDraft(null)
     const o = d.origin
     if (final && (final.x !== o.x || final.y !== o.y || final.width !== o.width || final.height !== o.height)) {
-      onCommitLayout(final)
+      onCommitLayout(note.id, final)
     }
   }
 
@@ -83,6 +85,7 @@ export default function NoteCard({
     onPointerMove: move,
     onPointerUp: end,
     onPointerCancel: end,
+    onLostPointerCapture: end,
   }
 
   return (
@@ -95,7 +98,7 @@ export default function NoteCard({
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
       onContextMenu={(e) => {
         e.stopPropagation()
-        onContextMenu(e)
+        onContextMenu(e, note.id)
       }}
     >
       <header className="note-header" onPointerDown={start({ kind: 'move' })} {...dragProps}>
@@ -105,7 +108,7 @@ export default function NoteCard({
         <textarea
           className="note-body note-editor"
           value={displayContent(note)}
-          onChange={(e) => onContent(e.target.value)}
+          onChange={(e) => onContent(note.id, e.target.value)}
           spellCheck={false}
           aria-label="Note text"
         />
@@ -126,3 +129,5 @@ export default function NoteCard({
     </article>
   )
 }
+
+export default memo(NoteCard)

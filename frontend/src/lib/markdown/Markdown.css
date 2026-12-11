@@ -49,19 +49,19 @@
 
     & blockquote {
       padding-left: 0.8em;
-      border-left: 3px solid #1f1b2b55;
+      border-left: 3px solid var(--note-ink-border);
       opacity: 0.85;
     }
 
     & code {
       font: 0.9em ui-monospace, 'Cascadia Code', Consolas, monospace;
-      background: #1f1b2b1f;
+      background: var(--note-code-bg);
       padding: 0.1em 0.3em;
       border-radius: 4px;
     }
 
     & pre {
-      background: #1f1b2b1f;
+      background: var(--note-code-bg);
       padding: 8px 10px;
       border-radius: 6px;
       overflow-x: auto;
@@ -78,7 +78,7 @@
 
     & th,
     & td {
-      border: 1px solid #1f1b2b55;
+      border: 1px solid var(--note-ink-border);
       padding: 2px 6px;
     }
 
@@ -90,7 +90,7 @@
       display: inline-block;
       padding: 0 0.5em;
       border-radius: 999px;
-      background: #1f1b2b26;
+      background: var(--note-tag-bg);
       font-size: 0.9em;
     }
   }

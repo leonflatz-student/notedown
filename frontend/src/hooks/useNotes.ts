@@ -82,6 +82,8 @@ export function useNotes() {
   const saves = useRef(new Map<string, Save>())
   const layoutBusy = useRef(new Map<string, number>())
   const loadGeneration = useRef(0)
+  const loadsInFlight = useRef(0)
+  const loadError = useRef<string | null>(null)
 
   const setNotes = useCallback((next: Note[]) => {
     notesRef.current = next
@@ -114,15 +116,34 @@ export function useNotes() {
 
   const load = useCallback(async () => {
     const generation = ++loadGeneration.current
+    loadsInFlight.current++
     try {
       const list = await notesApi.list()
       if (generation !== loadGeneration.current) return
       const previous = new Map(notesRef.current.map((n) => [n.id, n]))
       setNotes(list.map((n) => mergeNote(previous.get(n.id), n, lockOptions(n.id, false))))
+      const stale = loadError.current
+      loadError.current = null
+      if (stale) setError((e) => (e === stale ? null : e)) // only the message this load itself caused
     } catch (err) {
-      if (generation === loadGeneration.current) setError(messageOf(err))
+      if (generation === loadGeneration.current) {
+        loadError.current = messageOf(err)
+        setError(loadError.current)
+      }
+    } finally {
+      loadsInFlight.current--
     }
   }, [setNotes, lockOptions])
+
+  /**
+   * A save or layout request just finished. A list request that started before it may carry older data,
+   * so drop its result and, if one was running, start a fresh one that sees the saved state.
+   */
+  const supersedeLoads = useCallback(() => {
+    const running = loadsInFlight.current > 0
+    loadGeneration.current++
+    if (running) void load()
+  }, [load])
 
   /** After a failed optimistic update: restore server truth, then surface the message. */
   const fail = useCallback(
@@ -156,7 +177,7 @@ export function useNotes() {
         patchLocal(noteId, (n) => ({ ...n, myRevision: rev }))
       },
       onReconnected: () => {
-        setError(null)
+        setError((e) => (e === DISCONNECTED ? null : e)) // leave unrelated errors alone
         void load()
       },
       onClosed: () => {
@@ -170,7 +191,7 @@ export function useNotes() {
         .start()
         .then(() => {
           if (cancelled || failedStarts === 0) return
-          setError(null) // the API came up after a failed first attempt: catch up on what was missed
+          setError((e) => (e === DISCONNECTED ? null : e)) // the API came up late: catch up on what was missed
           void load()
         })
         .catch(() => {
@@ -190,11 +211,16 @@ export function useNotes() {
     }
   }, [applyIncoming, cancelSave, load, patchLocal, setNotes])
 
-  // Cancel timers when the hook unmounts.
+  // On unmount, send text that is still waiting for its debounce timer instead of dropping it.
   useEffect(() => {
     const pending = saves.current
     return () => {
-      for (const save of pending.values()) if (save.timer != null) clearTimeout(save.timer)
+      for (const [id, save] of pending) {
+        if (save.timer != null || save.queued) {
+          if (save.timer != null) clearTimeout(save.timer)
+          notesApi.patch(id, { content: save.text }).catch(() => {})
+        }
+      }
       pending.clear()
     }
   }, [])
@@ -216,6 +242,7 @@ export function useNotes() {
         save.inflight = false
         const more = save.timer !== null || save.queued || save.text !== sent
         if (!more) saves.current.delete(id)
+        supersedeLoads() // a list request started before this save must not revert the saved text
         applyIncoming(res, false) // while `more`, the content stays locked to the typed text
         if (more && save.timer === null) {
           save.queued = false
@@ -223,11 +250,22 @@ export function useNotes() {
         }
       } catch (err) {
         if (saves.current.get(id) !== save) return
+        save.inflight = false
+        if (save.timer !== null || save.queued || save.text !== sent) {
+          // The user kept typing during the failed request: a reload would overwrite that text.
+          // Keep the entry (content stays locked), show the error, and let the next save carry the latest text.
+          setError(messageOf(err))
+          if (save.timer === null) {
+            save.queued = false
+            void flushNote(id)
+          }
+          return
+        }
         saves.current.delete(id)
         await fail(err)
       }
     },
-    [applyIncoming, fail],
+    [applyIncoming, fail, supersedeLoads],
   )
 
   const setContent = useCallback(
@@ -256,6 +294,7 @@ export function useNotes() {
       layoutBusy.current.set(id, (layoutBusy.current.get(id) ?? 0) + 1)
       try {
         await notesApi.patch(id, body)
+        supersedeLoads()
       } catch (err) {
         await fail(err)
       } finally {
@@ -264,7 +303,7 @@ export function useNotes() {
         else layoutBusy.current.delete(id)
       }
     },
-    [fail],
+    [fail, supersedeLoads],
   )
 
   const updateLayout = useCallback(

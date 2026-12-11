@@ -58,6 +58,14 @@
     --note-green-stripe: #6fb87a;
     --note-blue-stripe: #80a2c9;
     --note-text: #1f1b2b;
+    --note-ink-border: #1f1b2b55;
+    --note-code-bg: #1f1b2b1f;
+    --note-tag-bg: #1f1b2b26;
+    --note-header-bg: #0000001f;
+    --note-badge-bg: #1f1b2b;
+    --note-badge-text: #f4f3f6;
+    --note-shadow: 0 1px 3px #0000004d;
+    --note-shadow-drag: 0 6px 18px #00000059;
 
     font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     color-scheme: light dark;

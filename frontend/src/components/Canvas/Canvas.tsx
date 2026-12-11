@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import type { Note } from '../../api'
 import { screenToCanvas, type Point, type Rect, type Viewport } from '../../lib/viewport'
 import type { Mode } from '../BottomBar/BottomBar'
@@ -53,6 +53,13 @@ export default function Canvas({
   onContent,
 }: CanvasProps) {
   const panning = useRef<{ x: number; y: number } | null>(null)
+
+  // Stable across renders (the parent's handler may not be), so memoised cards are not invalidated.
+  const contextMenuRef = useRef(onContextMenu)
+  useEffect(() => {
+    contextMenuRef.current = onContextMenu
+  })
+  const noteContextMenu = useCallback((e: MouseEvent, id: string) => contextMenuRef.current?.(e, id), [])
 
   // React's onWheel is passive, so preventDefault needs a native non-passive listener.
   useEffect(() => {
@@ -115,6 +122,7 @@ export default function Canvas({
         onPointerMove={pointerMove}
         onPointerUp={stopPanning}
         onPointerCancel={stopPanning}
+        onLostPointerCapture={stopPanning}
         onDoubleClick={doubleClick}
         onContextMenu={(e) => onContextMenu?.(e, null)}
       >
@@ -129,9 +137,9 @@ export default function Canvas({
               mode={mode}
               zoom={zoom}
               dimmed={dimmed(n)}
-              onCommitLayout={(r) => onUpdateLayout(n.id, r)}
-              onContent={(text) => onContent(n.id, text)}
-              onContextMenu={(e) => onContextMenu?.(e, n.id)}
+              onCommitLayout={onUpdateLayout}
+              onContent={onContent}
+              onContextMenu={noteContextMenu}
             />
           ))}
         </div>
