@@ -85,22 +85,22 @@ export default function AdminPage() {
   const decide = async (item: ReviewItem, action: 'accept' | 'decline') => {
     setBusy(true)
     setError(null)
+    let advance = true
     try {
       await adminApi[action](item.id, item.submittedAt)
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409) setError(CHANGED_MESSAGE)
-      else if (e instanceof ApiError && e.status === 404) setError('This item is no longer pending')
+      if (e instanceof ApiError && e.status === 409) {
+        setError(CHANGED_MESSAGE)
+        advance = false
+      } else if (e instanceof ApiError && e.status === 404) setError('This item is no longer pending')
       else {
         setError(messageFor(e))
         setBusy(false)
         return
       }
-      await reload()
-      setBusy(false)
-      return
     }
     const list = await reload()
-    if (list) setSelectedId(nextSelection(items, item.id, list))
+    if (advance && list) setSelectedId(nextSelection(items, item.id, list))
     setBusy(false)
   }
 
@@ -116,11 +116,12 @@ export default function AdminPage() {
                 type="button"
                 className={i.id === selectedId ? 'admin-item selected' : 'admin-item'}
                 aria-current={i.id === selectedId}
+                disabled={busy}
                 onClick={() => setSelectedId(i.id)}
               >
                 <span className="admin-item-kind">{KIND_LABELS[i.kind]}</span>
                 <span className="admin-item-time">{relativeTime(i.submittedAt)}</span>
-                <span className="admin-item-chip" style={{ background: `var(--note-${i.color})` }} />
+                <span className="admin-item-chip" aria-hidden="true" style={{ background: `var(--note-${i.color})` }} />
                 <span className="admin-item-title">{firstLine(i.proposedContent || i.baseContent || '')}</span>
               </button>
             </li>
@@ -131,7 +132,7 @@ export default function AdminPage() {
         {selected ? (
           <>
             <header className="admin-detail-head">
-              <span className="admin-item-chip" style={{ background: `var(--note-${selected.color})` }} />
+              <span className="admin-item-chip" aria-hidden="true" style={{ background: `var(--note-${selected.color})` }} />
               <h2>{KIND_LABELS[selected.kind]}</h2>
               <span className="admin-item-time">{relativeTime(selected.submittedAt)}</span>
               <div className="admin-actions">
@@ -148,7 +149,9 @@ export default function AdminPage() {
             </div>
           </>
         ) : (
-          <p className="admin-empty">{items.length === 0 && loaded ? 'Nothing to review' : 'Select an item to review'}</p>
+          !error && (
+            <p className="admin-empty">{items.length === 0 && loaded ? 'Nothing to review' : 'Select an item to review'}</p>
+          )
         )}
       </Island>
     </div>
