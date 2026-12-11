@@ -135,6 +135,34 @@ public class NotesApiTests : IClassFixture<NotedownFactory>
     }
 
     [Fact]
+    public async Task Content_equal_to_published_removes_existing_revision()
+    {
+        var global = await MakeGlobal(_factory, _idA, "public");
+        await Patch(_b, global.Id, new { content = "new" });
+
+        var patched = await Patch(_b, global.Id, new { content = "public" });
+
+        Assert.Null(patched.MyRevision);
+        Assert.Null((await List(_b)).Single(n => n.Id == global.Id).MyRevision);
+        var rows = await _factory.WithDb(db =>
+            db.Revisions.CountAsync(r => r.NoteId == global.Id && r.Creator == _idB));
+        Assert.Equal(0, rows);
+    }
+
+    [Fact]
+    public async Task Content_equal_to_published_creates_no_revision()
+    {
+        var global = await MakeGlobal(_factory, _idA, "public");
+
+        var patched = await Patch(_b, global.Id, new { content = "public" });
+
+        Assert.Null(patched.MyRevision);
+        var rows = await _factory.WithDb(db =>
+            db.Revisions.CountAsync(r => r.NoteId == global.Id && r.Creator == _idB));
+        Assert.Equal(0, rows);
+    }
+
+    [Fact]
     public async Task Second_content_patch_updates_same_revision()
     {
         var global = await MakeGlobal(_factory, _idA, "public");

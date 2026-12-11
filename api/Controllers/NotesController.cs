@@ -90,7 +90,19 @@ public class NotesController(AppDbContext db, NoteBroadcaster broadcaster) : Con
         NoteRevision? mine;
         if (request.Content is { } content && note.State == NoteState.Global)
         {
-            mine = await UpsertRevisionAsync(note, clientId, RevisionKind.Edit, content);
+            if (content == note.Content)
+            {
+                // Text identical to the published version proposes nothing: drop any revision instead of leaving an empty diff.
+                mine = null;
+                var existing = await FindRevisionAsync(id, clientId);
+                if (existing is not null) db.Revisions.Remove(existing);
+                await db.SaveChangesAsync();
+            }
+            else
+            {
+                mine = await UpsertRevisionAsync(note, clientId, RevisionKind.Edit, content);
+            }
+
             // Global content only changes the caller's private revision, so a content-only patch has no public event.
             if (layoutChanged) await broadcaster.NoteUpserted(note);
             await broadcaster.RevisionChanged(id, clientId, mine);

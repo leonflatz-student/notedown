@@ -88,6 +88,20 @@ public class BroadcastTests : IClassFixture<NotedownFactory>
     }
 
     [Fact]
+    public async Task Content_equal_to_published_broadcasts_null_revision_to_author()
+    {
+        var global = await MakeGlobal(_factory, Guid.NewGuid(), "public");
+        await Patch(_a, global.Id, new { content = "mine" });
+        _factory.Hub.Clear();
+
+        await Patch(_a, global.Id, new { content = "public" });
+
+        var sent = Assert.Single(_factory.Hub.Sent);
+        Assert.Equal((GroupA, "revisionChanged"), (sent.Target, sent.Method));
+        Assert.Null(sent.Args[1]);
+    }
+
+    [Fact]
     public async Task Global_content_only_patch_sends_only_revision_changed()
     {
         var global = await MakeGlobal(_factory, Guid.NewGuid(), "public");
