@@ -36,6 +36,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/api/admin"),
+    admin => admin.UseMiddleware<AdminBasicAuthMiddleware>());
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<NotesHub>("/hubs/notes");

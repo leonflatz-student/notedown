@@ -202,6 +202,21 @@ public class NotesApiTests : IClassFixture<NotedownFactory>
     }
 
     [Fact]
+    public async Task Global_content_only_patch_does_not_touch_note_updated_at()
+    {
+        var global = await MakeGlobal(_factory, _idA, "public");
+        await Task.Delay(20);
+
+        await Patch(_b, global.Id, new { content = "proposal" });
+        var afterContent = (await List(_a)).Single(n => n.Id == global.Id);
+        await Patch(_b, global.Id, new { x = 5 });
+        var afterLayout = (await List(_a)).Single(n => n.Id == global.Id);
+
+        Assert.Equal(global.UpdatedAt, afterContent.UpdatedAt);
+        Assert.True(afterLayout.UpdatedAt > global.UpdatedAt);
+    }
+
+    [Fact]
     public async Task Delete_global_without_revision_seeds_content_from_note()
     {
         var global = await MakeGlobal(_factory, _idA, "public");

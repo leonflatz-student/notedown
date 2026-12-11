@@ -52,9 +52,12 @@ public class BroadcastTests : IClassFixture<NotedownFactory>
     public async Task Global_layout_change_goes_to_all_without_revision()
     {
         var global = await MakeGlobal(_factory, Guid.NewGuid(), "public");
+        await Patch(_a, global.Id, new { content = "mine" });
+        _factory.Hub.Clear();
 
-        await Patch(_a, global.Id, new { x = 123 });
+        var patched = await Patch(_a, global.Id, new { x = 123 });
 
+        Assert.NotNull(patched.MyRevision);
         var sent = Assert.Single(_factory.Hub.Sent);
         Assert.Equal(("all", "noteUpserted"), (sent.Target, sent.Method));
         var dto = Assert.IsType<NoteDto>(sent.Args[0]);

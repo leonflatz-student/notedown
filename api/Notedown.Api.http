@@ -23,3 +23,19 @@ X-Client-Id: {{clientId}}
 { "x": 300, "color": "blue", "content": "Edited text" }
 
 ###
+
+# Admin review queue (HTTP Basic auth; dev credentials come from appsettings.Development.json).
+GET {{Notedown.Api_HostAddress}}/api/admin/reviews
+Accept: application/json
+Authorization: Basic YWRtaW46YWRtaW4=
+
+###
+
+# Use an item's id and submittedAt from the queue above. Replace "accept" with "decline" to decline.
+POST {{Notedown.Api_HostAddress}}/api/admin/reviews/00000000-0000-0000-0000-000000000000/accept
+Content-Type: application/json
+Authorization: Basic YWRtaW46YWRtaW4=
+
+{ "submittedAt": "2026-01-01T00:00:00.000Z" }
+
+###

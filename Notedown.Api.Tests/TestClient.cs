@@ -1,4 +1,6 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,22 +56,35 @@ public static class TestClient
     public static async Task<List<NoteDto>> List(HttpClient c) =>
         (await c.GetFromJsonAsync<List<NoteDto>>("/api/notes", Json))!;
 
-    /// <summary>Inserts a global note straight into the DB (Task 5 may switch this to the admin endpoint).</summary>
+    /// <summary>Creates a client that sends the factory's admin credentials as HTTP Basic auth.</summary>
+    public static HttpClient CreateAdminClient(this NotedownFactory f, string user = "admin", string password = "secret")
+    {
+        var client = f.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{user}:{password}")));
+        return client;
+    }
+
+    public static async Task<List<ReviewItemDto>> Reviews(HttpClient admin) =>
+        (await admin.GetFromJsonAsync<List<ReviewItemDto>>("/api/admin/reviews", Json))!;
+
+    public static Task<HttpResponseMessage> Review(
+        this HttpClient admin, Guid id, string action, DateTime submittedAt) =>
+        admin.PostAsJsonAsync($"/api/admin/reviews/{id}/{action}", new ReviewDecisionRequest(submittedAt), Json);
+
+    /// <summary>
+    /// Creates a note as <paramref name="owner"/> and has the admin accept it, so it goes through the real endpoint.
+    /// The hub log is cleared afterwards so tests only see what they trigger themselves.
+    /// </summary>
     public static async Task<NoteDto> MakeGlobal(NotedownFactory f, Guid owner, string content)
     {
-        var note = new Note
-        {
-            Content = content,
-            Color = NoteColor.Yellow,
-            X = 10, Y = 20, Width = 240, Height = 180,
-            State = NoteState.Global,
-            Creator = owner,
-        };
-        await f.WithDb(async db =>
-        {
-            db.Notes.Add(note);
-            await db.SaveChangesAsync();
-        });
-        return note.ToDto(null);
+        var ownerClient = f.CreateClientFor(owner);
+        var admin = f.CreateAdminClient();
+        var note = await CreateNote(ownerClient, content);
+        var item = (await Reviews(admin)).Single(i => i.Id == note.Id);
+        var response = await admin.Review(note.Id, "accept", item.SubmittedAt);
+        response.EnsureSuccessStatusCode();
+        f.Hub.Clear();
+        return (await List(ownerClient)).Single(n => n.Id == note.Id);
     }
 }

@@ -80,10 +80,12 @@ public class NotesController(AppDbContext db, NoteBroadcaster broadcaster) : Con
         if (request.Height is { } height) note.Height = NoteValidation.ClampHeight(height);
         if (request.Color is { } color) note.Color = color;
 
-        note.UpdatedAt = now;
-
         var layoutChanged = request.X is not null || request.Y is not null || request.Width is not null
             || request.Height is not null || request.Color is not null;
+
+        // Only touch the note when it changed itself. A global content patch only changes the caller's revision (which
+        // has its own UpdatedAt), so the note's timestamp must not leak that someone proposed an edit.
+        if (layoutChanged || (request.Content is not null && note.State == NoteState.Local)) note.UpdatedAt = now;
 
         NoteRevision? mine;
         if (request.Content is { } content && note.State == NoteState.Global)
