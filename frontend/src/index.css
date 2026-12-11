@@ -1,44 +1,96 @@
-:root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --card-bg: #faf9fb;
-  --border: #e5e4e7;
-  --accent: #7c3aed;
-  --danger: #dc2626;
+@layer reset, tokens, components;
 
-  font: 16px/1.5 system-ui, 'Segoe UI', Roboto, sans-serif;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-}
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --card-bg: #1f2028;
-    --border: #2e303a;
-    --accent: #a78bfa;
-    --danger: #f87171;
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
   }
 }
 
-body {
-  margin: 0;
+@layer tokens {
+  :root {
+    /* Light theme. The app background is one shade darker than the islands. */
+    --text: #5f5a6b;
+    --text-h: #1b1726;
+    --bg-app: #e6e4ea;
+    --island-bg: #f4f3f6;
+    --hover: #e6e3ec;
+    --border: #d8d5de;
+    --dot: #b9b5c4;
+    --accent: #7c3aed;
+    --accent-soft: #7c3aed26;
+    --danger: #dc2626;
+
+    --island-radius: 12px;
+    --gap: 8px;
+
+    /* Note colors; text on a note is always dark. */
+    --note-red: #d99799;
+    --note-orange: #d9ac8f;
+    --note-yellow: #cbc394;
+    --note-green: #82c78c;
+    --note-blue: #94b4d9;
+    --note-red-stripe: #c98486;
+    --note-orange-stripe: #c99a7b;
+    --note-yellow-stripe: #bbb37f;
+    --note-green-stripe: #6fb87a;
+    --note-blue-stripe: #80a2c9;
+    --note-text: #1f1b2b;
+
+    font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    color-scheme: light dark;
+    color: var(--text);
+    background: var(--bg-app);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text: #a2a0ad;
+      --text-h: #ecebf1;
+      --bg-app: #17171b;
+      --island-bg: #212127;
+      --hover: #2d2d35;
+      --border: #34343d;
+      --dot: #3d3d48;
+      --accent: #a78bfa;
+      --accent-soft: #a78bfa2e;
+      --danger: #f87171;
+    }
+  }
 }
 
-h1,
-h2 {
-  color: var(--text-h);
-  font-weight: 600;
-}
+@layer components {
+  h1,
+  h2,
+  h3 {
+    color: var(--text-h);
+    font-weight: 600;
+  }
 
-h1 {
-  margin: 0 0 24px;
-}
-
-h2 {
-  font-size: 18px;
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
 }

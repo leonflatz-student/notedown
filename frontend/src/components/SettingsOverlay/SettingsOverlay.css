@@ -1,0 +1,22 @@
+@layer components {
+  .settings-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: #0000008c;
+
+    & .settings-island {
+      width: min(480px, calc(100vw - 32px));
+      min-height: 240px;
+      box-shadow: 0 12px 40px #00000059;
+
+      & h2 {
+        margin: 0;
+        padding: 16px 20px;
+        font-size: 16px;
+      }
+    }
+  }
+}

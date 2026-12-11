@@ -1,0 +1,49 @@
+import type { PointerEvent, KeyboardEvent, ReactNode } from 'react'
+import './Sidebar.css'
+
+export const SIDEBAR_MIN = 220
+export const SIDEBAR_MAX = 480
+
+interface SidebarProps {
+  width: number
+  onWidthChange(width: number): void
+  children?: ReactNode
+}
+
+export default function Sidebar({ width, onWidthChange, children }: SidebarProps) {
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+    const left = e.currentTarget.parentElement!.getBoundingClientRect().left
+    onWidthChange(e.clientX - left)
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === 'ArrowLeft') onWidthChange(width - 16)
+    else if (e.key === 'ArrowRight') onWidthChange(width + 16)
+    else return
+    e.preventDefault()
+  }
+
+  return (
+    <aside className="sidebar" style={{ width }}>
+      {children}
+      <div
+        className="sidebar-handle"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize sidebar"
+        aria-valuemin={SIDEBAR_MIN}
+        aria-valuemax={SIDEBAR_MAX}
+        aria-valuenow={width}
+        tabIndex={0}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onKeyDown={onKeyDown}
+      />
+    </aside>
+  )
+}

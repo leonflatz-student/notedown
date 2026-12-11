@@ -1,0 +1,16 @@
+@layer components {
+  .canvas-page {
+    display: flex;
+    height: 100%;
+    min-width: 0;
+
+    /* Placeholder canvas: dotted background, the real canvas arrives later. */
+    & > .canvas-area {
+      flex: 1;
+      margin: var(--gap) var(--gap) var(--gap) 0;
+      background-color: var(--island-bg);
+      background-image: radial-gradient(circle, var(--dot) 1.2px, transparent 1.4px);
+      background-size: 24px 24px;
+    }
+  }
+}

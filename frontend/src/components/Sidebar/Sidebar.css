@@ -1,0 +1,36 @@
+@layer components {
+  .sidebar {
+    position: relative;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    padding: var(--gap) 0 var(--gap) var(--gap);
+    min-height: 0;
+
+    /* Drag handle on the right edge; sits in the gap between sidebar and canvas. */
+    & > .sidebar-handle {
+      position: absolute;
+      top: 0;
+      right: -4px;
+      bottom: 0;
+      width: 8px;
+      z-index: 2;
+      cursor: col-resize;
+      touch-action: none;
+      border-radius: 4px;
+      transition: background 0.15s;
+
+      &:hover,
+      &:active,
+      &:focus-visible {
+        background: var(--accent-soft);
+        outline: none;
+      }
+    }
+
+    & > .island {
+      flex: 1 1 0;
+    }
+  }
+}

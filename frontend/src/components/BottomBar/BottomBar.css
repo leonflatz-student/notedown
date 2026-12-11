@@ -1,0 +1,62 @@
+@layer components {
+  .bottom-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 var(--gap) 0 2px;
+
+    & .icon-button,
+    & .mode-toggle button {
+      display: grid;
+      place-items: center;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      border-radius: 8px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    & .icon-button {
+      width: 32px;
+      height: 32px;
+
+      &:hover {
+        background: var(--hover);
+        color: var(--text-h);
+      }
+    }
+
+    & .mode-toggle {
+      display: flex;
+      gap: 2px;
+      padding: 2px;
+      background: var(--island-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+
+      & button {
+        width: 30px;
+        height: 26px;
+
+        &:hover {
+          color: var(--text-h);
+        }
+
+        &[aria-pressed='true'] {
+          background: var(--accent-soft);
+          color: var(--accent);
+        }
+      }
+    }
+
+    & .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
