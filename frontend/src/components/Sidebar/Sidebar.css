@@ -5,16 +5,16 @@
     display: flex;
     flex-direction: column;
     gap: var(--gap);
-    padding: var(--gap) 0 var(--gap) var(--gap);
+    padding: var(--gap);
     min-height: 0;
 
-    /* Drag handle on the right edge; sits in the gap between sidebar and canvas. */
+    /* Drag handle fills the right padding, i.e. the gap between sidebar and canvas. */
     & > .sidebar-handle {
       position: absolute;
       top: 0;
-      right: -4px;
+      right: 0;
       bottom: 0;
-      width: 8px;
+      width: var(--gap);
       z-index: 2;
       cursor: col-resize;
       touch-action: none;

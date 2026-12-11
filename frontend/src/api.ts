@@ -91,7 +91,9 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await send(path, init)
-  return res.json() as Promise<T>
+  if (res.status === 204) return undefined as T
+  const text = await res.text()
+  return (text ? JSON.parse(text) : undefined) as T
 }
 
 export const notesApi = {
@@ -125,6 +127,7 @@ export interface NotesHubHandlers {
   onDeleted(id: string): void
   onRevisionChanged(noteId: string, rev: Revision | null): void
   onReconnected(): void
+  onClosed?(): void
 }
 
 /** Builds (but does not start) the live-update connection. The caller starts and stops it. */
@@ -133,9 +136,10 @@ export function connectNotesHub(h: NotesHubHandlers): HubConnection {
     .withUrl(`/hubs/notes?clientId=${encodeURIComponent(getClientId())}`)
     .withAutomaticReconnect()
     .build()
-  connection.on('noteUpserted', h.onUpserted)
-  connection.on('noteDeleted', h.onDeleted)
-  connection.on('revisionChanged', h.onRevisionChanged)
+  connection.on('noteUpserted', (n: Note) => h.onUpserted(n))
+  connection.on('noteDeleted', (id: string) => h.onDeleted(id))
+  connection.on('revisionChanged', (noteId: string, rev: Revision | null) => h.onRevisionChanged(noteId, rev))
   connection.onreconnected(() => h.onReconnected())
+  connection.onclose(() => h.onClosed?.())
   return connection
 }

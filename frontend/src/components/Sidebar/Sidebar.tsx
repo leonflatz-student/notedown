@@ -12,7 +12,13 @@ interface SidebarProps {
 
 export default function Sidebar({ width, onWidthChange, children }: SidebarProps) {
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
+    document.body.style.userSelect = 'none'
+  }
+
+  function onDragEnd() {
+    document.body.style.userSelect = ''
   }
 
   function onPointerMove(e: PointerEvent<HTMLDivElement>) {
@@ -42,6 +48,7 @@ export default function Sidebar({ width, onWidthChange, children }: SidebarProps
         tabIndex={0}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
+        onLostPointerCapture={onDragEnd}
         onKeyDown={onKeyDown}
       />
     </aside>
