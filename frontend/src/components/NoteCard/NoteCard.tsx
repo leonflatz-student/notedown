@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
+import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import type { Note } from '../../api'
 import type { Mode } from '../BottomBar/BottomBar'
 import Markdown from '../../lib/markdown/Markdown'
@@ -6,6 +6,9 @@ import { badgeFor, displayContent, isStriped } from '../../lib/noteDisplay'
 import { applyGesture, CORNERS, type Gesture } from '../../lib/noteGesture'
 import type { Rect } from '../../lib/viewport'
 import './NoteCard.css'
+
+/** Mirrors the API's content limit, so an oversized paste is cut instead of failing to save. */
+const MAX_CONTENT_LENGTH = 20000
 
 interface Drag {
   gesture: Gesture
@@ -19,6 +22,10 @@ interface NoteCardProps {
   mode: Mode
   zoom: number
   dimmed: boolean
+  /** Focus the text editor (once it is shown), e.g. for a note that was just created. */
+  autoFocus: boolean
+  /** Called after the editor took the requested focus, so the parent can drop the request. */
+  onFocusHandled(): void
   /** Called with the in-progress rect while dragging or resizing. */
   onMove?(id: string, rect: Rect): void
   /** Called once, on pointer-up, with the final rect (only if it changed). */
@@ -34,6 +41,8 @@ function NoteCard({
   mode,
   zoom,
   dimmed,
+  autoFocus,
+  onFocusHandled,
   onMove,
   onCommitLayout,
   onContent,
@@ -42,6 +51,13 @@ function NoteCard({
   const [draft, setDraft] = useState<Rect | null>(null)
   const drag = useRef<Drag | null>(null)
   const draftRef = useRef<Rect | null>(null)
+  const editorRef = useRef<HTMLTextAreaElement>(null)
+
+  useEffect(() => {
+    if (!autoFocus || mode !== 'edit') return
+    editorRef.current?.focus({ preventScroll: true })
+    onFocusHandled()
+  }, [autoFocus, mode, onFocusHandled])
 
   const rect: Rect = draft ?? { x: note.x, y: note.y, width: note.width, height: note.height }
   const badge = badgeFor(note)
@@ -106,10 +122,12 @@ function NoteCard({
       </header>
       {mode === 'edit' ? (
         <textarea
+          ref={editorRef}
           className="note-body note-editor"
           value={displayContent(note)}
           onChange={(e) => onContent(note.id, e.target.value)}
           spellCheck={false}
+          maxLength={MAX_CONTENT_LENGTH}
           aria-label="Note text"
         />
       ) : (

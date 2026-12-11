@@ -20,6 +20,9 @@ interface CanvasProps {
   onZoomAt(screenPoint: Point, factor: number): void
   /** Notes for which this returns true are drawn faded (search). */
   dimmed(n: Note): boolean
+  /** The note whose editor should take focus. */
+  focusId?: string | null
+  onFocusHandled(): void
   /** `noteId` is null for the empty canvas. */
   onContextMenu?(e: MouseEvent, noteId: string | null): void
   onUpdateLayout(id: string, l: Partial<Rect>): void
@@ -45,6 +48,8 @@ export default function Canvas({
   onPan,
   onZoomAt,
   dimmed,
+  focusId = null,
+  onFocusHandled,
   onContextMenu,
   onUpdateLayout,
   onContent,
@@ -127,12 +132,15 @@ export default function Canvas({
               mode={mode}
               zoom={zoom}
               dimmed={dimmed(n)}
+              autoFocus={n.id === focusId}
+              onFocusHandled={onFocusHandled}
               onCommitLayout={onUpdateLayout}
               onContent={onContent}
               onContextMenu={noteContextMenu}
             />
           ))}
         </div>
+        {notes.length === 0 && <p className="canvas-hint">Right-click to add a note</p>}
       </div>
     </Island>
   )

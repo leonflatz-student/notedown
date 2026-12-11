@@ -43,15 +43,26 @@ export default function CanvasPage() {
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const { viewport, size, panBy, zoomAt, centerOn, fitRect, containerRef } = useViewport()
-  const { notes, error, createNote, updateLayout, setColor, setContent, deleteNote, withdrawRevision } = useNotes()
+  const { notes, error, dismissError, createNote, updateLayout, setColor, setContent, deleteNote, withdrawRevision } = useNotes()
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [query, setQuery] = useState('')
+  const [focusId, setFocusId] = useState<string | null>(null)
 
   // Stable per query so the memoised note cards only re-render when the match set can change.
   const dimmed = useCallback((n: Note) => !matchesQuery(n, query), [query])
   const pickNote = (n: Note) => centerOn({ x: n.x + n.width / 2, y: n.y + n.height / 2 })
 
   const mode = parseMode(storedMode)
+
+  const focusHandled = useCallback(() => setFocusId(null), [])
+
+  /** A fresh note is empty, so go straight to typing: edit mode, with the new card's editor focused. */
+  const addNote = async (at: Point) => {
+    const note = await createNote(at)
+    if (!note) return
+    setMode('edit')
+    setFocusId(note.id)
+  }
   const sidebarWidth = clampWidth(storedWidth)
 
   const openMenu = (e: MouseEvent, noteId: string | null) => {
@@ -77,7 +88,7 @@ export default function CanvasPage() {
     const switchMode: MenuItem = { label: `Switch to ${otherMode} mode`, onSelect: () => setMode(otherMode) }
     if (!menuNote) {
       const at = menu.canvasPoint
-      menuItems.push({ label: 'New note here', onSelect: () => void createNote(at) }, switchMode)
+      menuItems.push({ label: 'New note here', onSelect: () => void addNote(at) }, switchMode)
     } else {
       const id = menuNote.id
       menuItems.push(
@@ -115,13 +126,18 @@ export default function CanvasPage() {
         onPan={panBy}
         onZoomAt={zoomAt}
         dimmed={dimmed}
+        focusId={focusId}
+        onFocusHandled={focusHandled}
         onContextMenu={openMenu}
         onUpdateLayout={updateLayout}
         onContent={setContent}
       />
       {error && (
         <div className="canvas-error" role="alert">
-          {error}
+          <span>{error}</span>
+          <button type="button" className="canvas-error-dismiss" onClick={dismissError} aria-label="Dismiss error">
+            ×
+          </button>
         </div>
       )}
       {menu && menuItems.length > 0 && <ContextMenu at={menu.at} items={menuItems} onClose={closeMenu} />}

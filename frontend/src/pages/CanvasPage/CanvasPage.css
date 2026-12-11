@@ -21,6 +21,20 @@
       border: 1px solid var(--danger);
       background: var(--island-bg);
       color: var(--danger);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+
+      & > .canvas-error-dismiss {
+        flex: none;
+        padding: 0 4px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        line-height: 1.2;
+        cursor: pointer;
+      }
     }
   }
 }

@@ -14,5 +14,16 @@
       height: 0;
       transform-origin: 0 0;
     }
+
+    & > .canvas-hint {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      margin: 0;
+      transform: translate(-50%, -50%);
+      color: var(--text);
+      pointer-events: none;
+      user-select: none;
+    }
   }
 }
