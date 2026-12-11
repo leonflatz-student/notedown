@@ -1,0 +1,13 @@
+@Notedown.Api_HostAddress = http://localhost:5070
+
+GET {{Notedown.Api_HostAddress}}/api/notes
+Accept: application/json
+
+###
+
+POST {{Notedown.Api_HostAddress}}/api/notes
+Content-Type: application/json
+
+{ "title": "First note", "content": "Hello from the .http file" }
+
+###
