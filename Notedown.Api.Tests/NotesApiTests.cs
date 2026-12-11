@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Notedown.Api.Dtos;
 using Notedown.Api.Models;
@@ -145,6 +146,152 @@ public class NotesApiTests : IClassFixture<NotedownFactory>
         var rows = await _factory.WithDb(db =>
             db.Revisions.CountAsync(r => r.NoteId == global.Id && r.Creator == _idB));
         Assert.Equal(1, rows);
+    }
+
+    [Fact]
+    public async Task Delete_own_local_removes_it()
+    {
+        var note = await CreateNote(_a, "mine");
+
+        var response = await _a.DeleteAsync($"/api/notes/{note.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.DoesNotContain(await List(_a), n => n.Id == note.Id);
+        Assert.False(await _factory.WithDb(db => db.Notes.AnyAsync(n => n.Id == note.Id)));
+    }
+
+    [Fact]
+    public async Task Delete_other_local_returns_404()
+    {
+        var note = await CreateNote(_a, "mine");
+
+        var response = await _b.DeleteAsync($"/api/notes/{note.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Contains(await List(_a), n => n.Id == note.Id);
+    }
+
+    [Fact]
+    public async Task Delete_without_client_id_returns_400()
+    {
+        var note = await CreateNote(_a, "mine");
+        var anonymous = _factory.CreateClientFor(null);
+
+        var response = await anonymous.DeleteAsync($"/api/notes/{note.Id}");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Delete_global_creates_delete_request()
+    {
+        var global = await MakeGlobal(_factory, _idA, "public");
+        await Patch(_b, global.Id, new { content = "my edit" });
+
+        var response = await _b.DeleteAsync($"/api/notes/{global.Id}");
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        var dto = await response.Content.ReadFromJsonAsync<NoteDto>(Json);
+        Assert.Equal(new RevisionDto(RevisionKind.Delete, "my edit", ReviewStatus.Pending), dto!.MyRevision);
+        var seenByB = (await List(_b)).Single(n => n.Id == global.Id);
+        Assert.Equal(RevisionKind.Delete, seenByB.MyRevision?.Kind);
+        Assert.Equal(ReviewStatus.Pending, seenByB.MyRevision?.Status);
+        Assert.Equal("my edit", seenByB.MyRevision?.Content);
+        var seenByA = (await List(_a)).Single(n => n.Id == global.Id);
+        Assert.Null(seenByA.MyRevision);
+    }
+
+    [Fact]
+    public async Task Delete_global_without_revision_seeds_content_from_note()
+    {
+        var global = await MakeGlobal(_factory, _idA, "public");
+
+        var response = await _b.DeleteAsync($"/api/notes/{global.Id}");
+
+        Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
+        var dto = await response.Content.ReadFromJsonAsync<NoteDto>(Json);
+        Assert.Equal(new RevisionDto(RevisionKind.Delete, "public", ReviewStatus.Pending), dto!.MyRevision);
+    }
+
+    [Fact]
+    public async Task Delete_global_twice_keeps_one_revision()
+    {
+        var global = await MakeGlobal(_factory, _idA, "public");
+
+        await _b.DeleteAsync($"/api/notes/{global.Id}");
+        var second = await _b.DeleteAsync($"/api/notes/{global.Id}");
+
+        Assert.Equal(HttpStatusCode.Accepted, second.StatusCode);
+        Assert.Equal(1, await _factory.WithDb(db =>
+            db.Revisions.CountAsync(r => r.NoteId == global.Id && r.Creator == _idB)));
+    }
+
+    [Fact]
+    public async Task Content_patch_after_delete_request_switches_back_to_edit()
+    {
+        var global = await MakeGlobal(_factory, _idA, "public");
+        await _b.DeleteAsync($"/api/notes/{global.Id}");
+
+        var patched = await Patch(_b, global.Id, new { content = "changed my mind" });
+
+        Assert.Equal(new RevisionDto(RevisionKind.Edit, "changed my mind", ReviewStatus.Pending), patched.MyRevision);
+    }
+
+    [Fact]
+    public async Task Withdraw_removes_own_revision_only()
+    {
+        var global = await MakeGlobal(_factory, _idA, "public");
+        await Patch(_a, global.Id, new { content = "a's edit" });
+        await Patch(_b, global.Id, new { content = "b's edit" });
+
+        var response = await _b.DeleteAsync($"/api/notes/{global.Id}/revision");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var dto = await response.Content.ReadFromJsonAsync<NoteDto>(Json);
+        Assert.Null(dto!.MyRevision);
+        Assert.Null((await List(_b)).Single(n => n.Id == global.Id).MyRevision);
+        Assert.Equal("a's edit", (await List(_a)).Single(n => n.Id == global.Id).MyRevision?.Content);
+    }
+
+    [Fact]
+    public async Task Withdraw_without_revision_returns_note()
+    {
+        var global = await MakeGlobal(_factory, _idA, "public");
+
+        var response = await _b.DeleteAsync($"/api/notes/{global.Id}/revision");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Null((await response.Content.ReadFromJsonAsync<NoteDto>(Json))!.MyRevision);
+    }
+
+    [Fact]
+    public async Task Withdraw_on_invisible_note_returns_404()
+    {
+        var note = await CreateNote(_a, "mine");
+
+        var response = await _b.DeleteAsync($"/api/notes/{note.Id}/revision");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Empty_guid_client_id_is_treated_as_missing()
+    {
+        var empty = _factory.CreateClientFor(Guid.Empty);
+
+        var response = await empty.PostNote(new { x = 0, y = 0, width = 200, height = 150, color = "red" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_returns_rooted_location()
+    {
+        var response = await _a.PostNote(new { x = 0, y = 0, width = 200, height = 150, color = "red" });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var dto = await response.Content.ReadFromJsonAsync<NoteDto>(Json);
+        Assert.Equal($"/api/notes/{dto!.Id}", response.Headers.Location?.OriginalString);
     }
 
     [Fact]
