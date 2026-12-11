@@ -43,6 +43,10 @@
     --accent-soft: #7c3aed26;
     --danger: #dc2626;
 
+    /* Line diff tints on the admin page. */
+    --diff-add-bg: #16a34a24;
+    --diff-del-bg: #dc262624;
+
     --island-radius: 12px;
     --gap: 8px;
 
@@ -85,6 +89,8 @@
       --accent: #a78bfa;
       --accent-soft: #a78bfa2e;
       --danger: #f87171;
+      --diff-add-bg: #4ade8026;
+      --diff-del-bg: #f8717126;
     }
   }
 }
