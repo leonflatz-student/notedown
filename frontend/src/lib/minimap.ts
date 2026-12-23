@@ -46,6 +46,18 @@ export function fitMap(bounds: Rect, surface: Size): MinimapMap | null {
   }
 }
 
+const GRID_CELLS = 10
+
+/**
+ * The size of a grid cell in canvas units: 10 cells across at the default zoom of canvas and minimap. The grid scales
+ * with the map; the cells double or halve when they would get too small or too large.
+ */
+export function gridCell(m: MinimapMap, surface: Size, screenSize: Size): number {
+  const base = (Math.max(screenSize.width, screenSize.height, 1) * MINIMAP_DEFAULT_SPAN) / GRID_CELLS
+  const across = Math.max(surface.width, surface.height) / m.scale
+  return base * 2 ** Math.round(Math.log2(across / (GRID_CELLS * base)))
+}
+
 export function toMinimap(m: MinimapMap, p: Point): Point {
   return { x: (p.x - m.bounds.x) * m.scale + m.offsetX, y: (p.y - m.bounds.y) * m.scale + m.offsetY }
 }

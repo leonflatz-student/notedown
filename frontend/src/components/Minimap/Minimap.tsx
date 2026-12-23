@@ -3,10 +3,12 @@ import type { Note } from '../../api'
 import {
   clampSpan,
   fitMap,
+  gridCell,
   MINIMAP_DEFAULT_SPAN,
   rectToMinimap,
   rectToWorld,
   spanBounds,
+  toMinimap,
   toWorld,
   visibleRect,
   type MinimapMap,
@@ -40,6 +42,13 @@ function rectBetween(a: Point, b: Point): Rect {
 
 function px(r: Rect) {
   return { left: r.x, top: r.y, width: r.width, height: r.height }
+}
+
+/** The grid is fixed to the canvas, so it moves and zooms with the notes. */
+function gridStyle(map: MinimapMap, cell: number) {
+  const origin = toMinimap(map, { x: 0, y: 0 })
+  const size = cell * map.scale
+  return { backgroundSize: `${size}px ${size}px`, backgroundPosition: `${origin.x}px ${origin.y}px` }
 }
 
 /**
@@ -137,6 +146,12 @@ export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter,
         onPointerUp={onPointerUp}
         onPointerCancel={cancel}
       >
+        {map && (
+          <>
+            <div className="minimap-lit" style={px(rectToMinimap(map, view))} />
+            <div className="minimap-grid" style={gridStyle(map, gridCell(map, box, screenSize))} />
+          </>
+        )}
         {map &&
           notes.map((n) => (
             <div

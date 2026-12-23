@@ -1,14 +1,13 @@
 @layer components {
-  /* The same surface as the canvas, which it is a small version of. */
+  /* Sunk into the sidebar. Only the part the screen shows is lit, in the color of the canvas. */
   .minimap {
     flex: none;
     /* As high as the sidebar is wide, but never more than half the window, so the list keeps its room. */
     aspect-ratio: 1;
     max-height: 50vh;
     overflow: hidden;
-    border: 1px solid var(--border);
     border-radius: var(--island-radius);
-    background: var(--island-bg);
+    background: var(--sunken);
 
     & > .minimap-surface {
       position: relative;
@@ -17,6 +16,22 @@
       cursor: crosshair;
       touch-action: none;
       user-select: none;
+    }
+
+    & .minimap-lit {
+      position: absolute;
+      border-radius: 3px;
+      background: var(--island-bg);
+      pointer-events: none;
+    }
+
+    & .minimap-grid {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      pointer-events: none;
     }
 
     & .minimap-note {
@@ -41,7 +56,7 @@
     & .minimap-selection {
       position: absolute;
       pointer-events: none;
-      border: 1.5px solid var(--accent);
+      border: 1px solid var(--accent);
       border-radius: 3px;
     }
 
