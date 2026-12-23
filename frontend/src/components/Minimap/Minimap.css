@@ -2,7 +2,9 @@
   /* The same surface as the search field: the two close off the list at the top and bottom. */
   .minimap {
     flex: none;
-    height: 180px;
+    /* As high as the sidebar is wide, but never more than half the window, so the list keeps its room. */
+    aspect-ratio: 1;
+    max-height: 50vh;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--island-radius);
