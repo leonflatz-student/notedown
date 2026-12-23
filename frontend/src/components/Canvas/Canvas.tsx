@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import type { Note } from '../../api'
-import { wheelScale, wheelZoomFactor, type Point, type Rect, type Viewport } from '../../lib/viewport'
+import { DOT_SPACING, GRID_CELL, wheelScale, wheelZoomFactor, type Point, type Rect, type Viewport } from '../../lib/viewport'
 import type { Mode } from '../ModeToggle/ModeToggle'
 import Island from '../Island/Island'
 import NoteCard from '../NoteCard/NoteCard'
@@ -12,9 +12,6 @@ interface CanvasProps {
   notes: Note[]
   mode: Mode
   viewport: Viewport
-  /** Size of a grid cell and distance between the dots, in canvas units. */
-  cell: number
-  dots: number
   containerRef: RefObject<HTMLDivElement | null>
   onPan(dx: number, dy: number): void
   onZoomAt(screenPoint: Point, factor: number): void
@@ -50,8 +47,6 @@ export default function Canvas({
   notes,
   mode,
   viewport,
-  cell,
-  dots,
   containerRef,
   onPan,
   onZoomAt,
@@ -113,8 +108,8 @@ export default function Canvas({
   }
 
   const { x, y, zoom } = viewport
-  const spacing = dots * zoom
-  const cellSize = cell * zoom
+  const spacing = DOT_SPACING * zoom
+  const cell = GRID_CELL * zoom
   const radius = Math.max(DOT_RADIUS * zoom, 0.6)
 
   return (
@@ -128,7 +123,7 @@ export default function Canvas({
             'linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)',
             `radial-gradient(circle, var(--dot) ${radius}px, transparent ${radius + 0.3}px)`,
           ].join(),
-          backgroundSize: `${cellSize}px ${cellSize}px, ${cellSize}px ${cellSize}px, ${spacing}px ${spacing}px`,
+          backgroundSize: `${cell}px ${cell}px, ${cell}px ${cell}px, ${spacing}px ${spacing}px`,
           backgroundPosition: `${-x * zoom}px ${-y * zoom}px`,
         }}
         onPointerDown={pointerDown}

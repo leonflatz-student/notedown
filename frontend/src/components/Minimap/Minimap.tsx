@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { Note } from '../../api'
 import {
+  clampSpan,
   fitMap,
+  MINIMAP_DEFAULT_SPAN,
   rectToMinimap,
   rectToWorld,
   spanBounds,
@@ -11,7 +13,7 @@ import {
   type MinimapMap,
 } from '../../lib/minimap'
 import { isStriped } from '../../lib/noteDisplay'
-import { wheelZoomFactor, type Point, type Rect, type Size, type Viewport } from '../../lib/viewport'
+import { GRID_CELL, wheelZoomFactor, type Point, type Rect, type Size, type Viewport } from '../../lib/viewport'
 import './Minimap.css'
 
 /** A pointer that moves less than this many pixels is a click, not a drag. */
@@ -22,11 +24,6 @@ interface MinimapProps {
   viewport: Viewport
   /** Size of the canvas element in screen pixels. */
   screenSize: Size
-  /** How many times the width and height of the screen the minimap shows. */
-  span: number
-  onZoom(factor: number): void
-  /** Size of a grid cell in canvas units. */
-  cell: number
   /** Notes for which this returns true are drawn faded (search). */
   dimmed(n: Note): boolean
   onCenter(canvasPoint: Point): void
@@ -46,31 +43,26 @@ function px(r: Rect) {
   return { left: r.x, top: r.y, width: r.width, height: r.height }
 }
 
-/** The grid is fixed to the canvas, so it moves and zooms with the notes. */
-function gridStyle(map: MinimapMap, cell: number) {
+/** The lines of the canvas grid. They fade out as they get too close together: gone at 4 pixels, full from 12. */
+function gridStyle(map: MinimapMap) {
   const origin = toMinimap(map, { x: 0, y: 0 })
-  const size = cell * map.scale
-  return { backgroundSize: `${size}px ${size}px`, backgroundPosition: `${origin.x}px ${origin.y}px` }
+  const size = GRID_CELL * map.scale
+  return {
+    backgroundSize: `${size}px ${size}px`,
+    backgroundPosition: `${origin.x}px ${origin.y}px`,
+    opacity: Math.min(Math.max((size - 4) / 8, 0), 1),
+  }
 }
 
 /**
  * The current view and the notes around it. Click to center, drag to zoom to an area,
  * Ctrl+wheel to zoom the minimap itself.
  */
-export default function Minimap({
-  notes,
-  viewport,
-  screenSize,
-  span,
-  onZoom,
-  cell,
-  dimmed,
-  onCenter,
-  onFit,
-}: MinimapProps) {
+export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter, onFit }: MinimapProps) {
   const surfaceRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState<Size>({ width: 0, height: 0 })
   const dragStart = useRef<Point | null>(null)
+  const [span, setSpan] = useState(MINIMAP_DEFAULT_SPAN)
   const [selection, setSelection] = useState<Rect | null>(null)
 
   useEffect(() => {
@@ -88,11 +80,11 @@ export default function Minimap({
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return
       e.preventDefault()
-      onZoom(wheelZoomFactor(e))
+      setSpan((s) => clampSpan(s / wheelZoomFactor(e)))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [onZoom])
+  }, [])
 
   const view = visibleRect(viewport, screenSize)
   const map: MinimapMap | null = useMemo(
@@ -157,7 +149,7 @@ export default function Minimap({
         onPointerUp={onPointerUp}
         onPointerCancel={cancel}
       >
-        {map && <div className="minimap-grid" style={gridStyle(map, cell)} />}
+        {map && <div className="minimap-grid" style={gridStyle(map)} />}
         {map &&
           notes.map((n) => (
             <div
