@@ -5,9 +5,9 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Forward /api and the SignalR hub (incl. WebSockets) to the ASP.NET Core API during development.
+    // Forward /api and the SignalR hubs (incl. WebSockets; the admin hub is below /api) to the ASP.NET Core API during development.
     proxy: {
-      '/api': 'http://localhost:5070',
+      '/api': { target: 'http://localhost:5070', ws: true },
       '/hubs': { target: 'http://localhost:5070', ws: true },
     },
   },

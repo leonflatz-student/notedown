@@ -147,13 +147,29 @@ export interface NotesHubHandlers {
   onClosed?(): void
 }
 
+function buildHub(url: string): HubConnection {
+  return (
+    new HubConnectionBuilder()
+      .withUrl(url)
+      // Keep trying for as long as the page is open: 1s, 2s, 4s ... up to 30s between attempts.
+      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (ctx) => backoffDelay(ctx.previousRetryCount) })
+      .build()
+  )
+}
+
+/**
+ * Builds (but does not start) the admin page's connection, which only says that the queue may have changed. The
+ * browser adds the admin login itself, so start it after a successful `adminApi` call.
+ */
+export function connectAdminHub(onReviewsChanged: () => void): HubConnection {
+  const connection = buildHub('/api/admin/hub')
+  connection.on('reviewsChanged', onReviewsChanged)
+  return connection
+}
+
 /** Builds (but does not start) the live-update connection. The caller starts and stops it. */
 export function connectNotesHub(h: NotesHubHandlers): HubConnection {
-  const connection = new HubConnectionBuilder()
-    .withUrl(`/hubs/notes?clientId=${encodeURIComponent(getClientId())}`)
-    // Keep trying for as long as the page is open: 1s, 2s, 4s ... up to 30s between attempts.
-    .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (ctx) => backoffDelay(ctx.previousRetryCount) })
-    .build()
+  const connection = buildHub(`/hubs/notes?clientId=${encodeURIComponent(getClientId())}`)
   connection.on('noteUpserted', (n: Note) => h.onUpserted(n))
   connection.on('noteDeleted', (id: string) => h.onDeleted(id))
   connection.on('revisionChanged', (noteId: string, rev: Revision | null) => h.onRevisionChanged(noteId, rev))

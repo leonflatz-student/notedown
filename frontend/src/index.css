@@ -106,7 +106,7 @@
 @layer tokens {
   [data-color] {
     /* At a few pixels the card's two stripe colors look the same, so tiny shapes use a darker second one. */
-    --dot-stripe: color-mix(in oklab, var(--s) 62%, var(--note-text));
+    --dot-stripe: color-mix(in oklab, var(--s) 76%, var(--note-text));
   }
 
   [data-color='red'] {
