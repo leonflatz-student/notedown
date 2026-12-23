@@ -43,6 +43,37 @@ function scrollsInside(target: EventTarget, deltaY: number): boolean {
   return deltaY < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight
 }
 
+/** Squared paper: grid lines run along every tenth row of dots and take the place of the dots there. */
+function paperStyle({ x, y, zoom }: Viewport) {
+  const spacing = DOT_SPACING * zoom
+  const cell = GRID_CELL * zoom
+  const radius = Math.max(DOT_RADIUS * zoom, 0.6)
+  /** Stripes of the given width, centered on the grid lines. */
+  const stripes = (direction: string, color: string, width: number) => ({
+    image: `linear-gradient(${direction}, ${color} ${width}px, transparent ${width}px)`,
+    size: cell,
+    shift: Math.floor(width / 2), // whole pixels, or the lines blur
+  })
+  const cover = 2 * radius + 2
+  const layers = [
+    stripes('to right', 'var(--grid-line)', 1),
+    stripes('to bottom', 'var(--grid-line)', 1),
+    // In the color of the paper, to hide the dots under the lines.
+    stripes('to right', 'var(--island-bg)', cover),
+    stripes('to bottom', 'var(--island-bg)', cover),
+    {
+      image: `radial-gradient(circle, var(--dot) ${radius}px, transparent ${radius + 0.3}px)`,
+      size: spacing,
+      shift: spacing / 2, // a dot is in the middle of its tile
+    },
+  ]
+  return {
+    backgroundImage: layers.map((l) => l.image).join(),
+    backgroundSize: layers.map((l) => `${l.size}px ${l.size}px`).join(),
+    backgroundPosition: layers.map((l) => `${-x * zoom - l.shift}px ${-y * zoom - l.shift}px`).join(),
+  }
+}
+
 export default function Canvas({
   notes,
   mode,
@@ -108,24 +139,13 @@ export default function Canvas({
   }
 
   const { x, y, zoom } = viewport
-  const spacing = DOT_SPACING * zoom
-  const cell = GRID_CELL * zoom
-  const radius = Math.max(DOT_RADIUS * zoom, 0.6)
 
   return (
     <Island className="canvas-area">
       <div
         ref={containerRef}
         className="canvas"
-        style={{
-          backgroundImage: [
-            'linear-gradient(to right, var(--grid-line) 1px, transparent 1px)',
-            'linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px)',
-            `radial-gradient(circle, var(--dot) ${radius}px, transparent ${radius + 0.3}px)`,
-          ].join(),
-          backgroundSize: `${cell}px ${cell}px, ${cell}px ${cell}px, ${spacing}px ${spacing}px`,
-          backgroundPosition: `${-x * zoom}px ${-y * zoom}px`,
-        }}
+        style={paperStyle(viewport)}
         onPointerDown={pointerDown}
         onPointerMove={pointerMove}
         onPointerUp={stopPanning}
