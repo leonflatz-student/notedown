@@ -48,14 +48,25 @@ export function fitMap(bounds: Rect, surface: Size): MinimapMap | null {
 
 const GRID_CELLS = 10
 
+/** The grid cell at the default zoom of canvas and minimap: the minimap is then 10 cells wide. In canvas units. */
+function baseCell(screenSize: Size): number {
+  return (Math.max(screenSize.width, screenSize.height, 1) * MINIMAP_DEFAULT_SPAN) / GRID_CELLS
+}
+
 /**
- * The size of a grid cell in canvas units: 10 cells across at the default zoom of canvas and minimap. The grid scales
- * with the map; the cells double or halve when they would get too small or too large.
+ * The size of a cell of the grid that canvas and minimap share, in canvas units. It doubles or halves when the cells
+ * would get too small or too large on the minimap.
  */
-export function gridCell(m: MinimapMap, surface: Size, screenSize: Size): number {
-  const base = (Math.max(screenSize.width, screenSize.height, 1) * MINIMAP_DEFAULT_SPAN) / GRID_CELLS
-  const across = Math.max(surface.width, surface.height) / m.scale
-  return base * 2 ** Math.round(Math.log2(across / (GRID_CELLS * base)))
+export function gridCell(screenSize: Size, zoom: number, span: number): number {
+  return baseCell(screenSize) * 2 ** Math.round(Math.log2(span / (MINIMAP_DEFAULT_SPAN * zoom)))
+}
+
+const DOT_SPACING = 24
+
+/** About 24, adjusted so that a grid cell, also a halved or quartered one, holds a whole number of dots. */
+export function dotSpacing(screenSize: Size): number {
+  const cell = baseCell(screenSize)
+  return cell / (4 * Math.max(1, Math.round(cell / (4 * DOT_SPACING))))
 }
 
 export function toMinimap(m: MinimapMap, p: Point): Point {

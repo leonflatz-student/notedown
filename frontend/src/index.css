@@ -39,9 +39,10 @@
     --hover: light-dark(#ece8f7, #2b263b);
     /* Quiet surface for things set into the app background, such as the search field. */
     --well: light-dark(#ffffff8c, #ffffff0d);
-    /* Darker than the app background, for things that lie below it: the minimap and its grid. */
-    --sunken: light-dark(#d2cbe3, #0a090f);
-    --grid-line: light-dark(#3b2a6612, #ffffff0b);
+    /* The grid that the canvas and the minimap share. */
+    --grid-line: light-dark(#3b2a661c, #ffffff12);
+    /* Laid over the part of the minimap that is off screen. */
+    --shade: light-dark(#3b2a661f, #08070d59);
     --border: light-dark(#c3badb, #342e47);
     --dot: light-dark(#bdb5d3, #3e3754);
     --accent: light-dark(#7034ea, #a885ff);

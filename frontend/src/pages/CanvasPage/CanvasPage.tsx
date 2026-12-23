@@ -16,6 +16,7 @@ import { useNotes } from '../../hooks/useNotes'
 import { useViewport } from '../../hooks/useViewport'
 import { matchesQuery } from '../../lib/noteDisplay'
 import { matchesFilter, NO_FILTER } from '../../lib/noteFilter'
+import { clampSpan, dotSpacing, gridCell, MINIMAP_DEFAULT_SPAN } from '../../lib/minimap'
 import { screenToCanvas, type Point } from '../../lib/viewport'
 import './CanvasPage.css'
 
@@ -53,6 +54,9 @@ export default function CanvasPage() {
   const [overlay, setOverlay] = useState<Overlay | null>(tourDone ? null : 'tour')
 
   const { viewport, size, panBy, zoomAt, centerOn, fitRect, containerRef } = useViewport()
+  const [mapSpan, setMapSpan] = useState(MINIMAP_DEFAULT_SPAN)
+  const zoomMap = useCallback((factor: number) => setMapSpan((s) => clampSpan(s / factor)), [])
+  const cell = gridCell(size, viewport.zoom, mapSpan)
   const noteActions = useNotes()
   const { notes, error, dismissError } = noteActions
   const { createNote, updateSettings, setContent, deleteNote, withdrawRevision, undo, redo, canUndo, canRedo } =
@@ -178,6 +182,9 @@ export default function CanvasPage() {
           notes={notes}
           viewport={viewport}
           screenSize={size}
+          span={mapSpan}
+          onZoom={zoomMap}
+          cell={cell}
           dimmed={dimmed}
           onCenter={centerOn}
           onFit={fitRect}
@@ -187,6 +194,8 @@ export default function CanvasPage() {
         notes={notes}
         mode={mode}
         viewport={viewport}
+        cell={cell}
+        dots={dotSpacing(size)}
         containerRef={containerRef}
         onPan={panBy}
         onZoomAt={zoomAt}

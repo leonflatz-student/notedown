@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { Note } from '../../api'
 import {
-  clampSpan,
   fitMap,
-  gridCell,
-  MINIMAP_DEFAULT_SPAN,
   rectToMinimap,
   rectToWorld,
   spanBounds,
@@ -25,6 +22,11 @@ interface MinimapProps {
   viewport: Viewport
   /** Size of the canvas element in screen pixels. */
   screenSize: Size
+  /** How many times the width and height of the screen the minimap shows. */
+  span: number
+  onZoom(factor: number): void
+  /** Size of a grid cell in canvas units. */
+  cell: number
   /** Notes for which this returns true are drawn faded (search). */
   dimmed(n: Note): boolean
   onCenter(canvasPoint: Point): void
@@ -55,11 +57,20 @@ function gridStyle(map: MinimapMap, cell: number) {
  * The current view and the notes around it. Click to center, drag to zoom to an area,
  * Ctrl+wheel to zoom the minimap itself.
  */
-export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter, onFit }: MinimapProps) {
+export default function Minimap({
+  notes,
+  viewport,
+  screenSize,
+  span,
+  onZoom,
+  cell,
+  dimmed,
+  onCenter,
+  onFit,
+}: MinimapProps) {
   const surfaceRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState<Size>({ width: 0, height: 0 })
   const dragStart = useRef<Point | null>(null)
-  const [span, setSpan] = useState(MINIMAP_DEFAULT_SPAN)
   const [selection, setSelection] = useState<Rect | null>(null)
 
   useEffect(() => {
@@ -77,11 +88,11 @@ export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter,
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey) return
       e.preventDefault()
-      setSpan((s) => clampSpan(s / wheelZoomFactor(e)))
+      onZoom(wheelZoomFactor(e))
     }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [onZoom])
 
   const view = visibleRect(viewport, screenSize)
   const map: MinimapMap | null = useMemo(
@@ -146,12 +157,7 @@ export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter,
         onPointerUp={onPointerUp}
         onPointerCancel={cancel}
       >
-        {map && (
-          <>
-            <div className="minimap-lit" style={px(rectToMinimap(map, view))} />
-            <div className="minimap-grid" style={gridStyle(map, gridCell(map, box, screenSize))} />
-          </>
-        )}
+        {map && <div className="minimap-grid" style={gridStyle(map, cell)} />}
         {map &&
           notes.map((n) => (
             <div
