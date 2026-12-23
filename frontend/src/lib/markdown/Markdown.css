@@ -1,7 +1,10 @@
 @layer components {
+  /* Rendered inside a note card, so --c is the note's color. */
   .markdown {
+    --ink: color-mix(in oklab, var(--c) 22%, var(--note-text));
+
     overflow-wrap: anywhere;
-    line-height: 1.45;
+    line-height: 1.55;
 
     & > :first-child {
       margin-top: 0;
@@ -18,80 +21,174 @@
     & h5,
     & h6 {
       color: inherit;
-      margin: 0.6em 0 0.3em;
-      line-height: 1.2;
+      margin: 1.1em 0 0.4em;
+      font-size: 1em;
+      font-weight: 650;
+      line-height: 1.25;
+      letter-spacing: -0.012em;
     }
 
     & h1 {
-      font-size: 1.5em;
+      font-size: 1.6em;
+      font-weight: 750;
+      letter-spacing: -0.025em;
     }
 
     & h2 {
-      font-size: 1.25em;
+      font-size: 1.3em;
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
 
     & h3 {
-      font-size: 1.1em;
+      font-size: 1.12em;
     }
 
     & p,
     & ul,
     & ol,
     & blockquote,
-    & pre {
-      margin: 0.4em 0;
+    & pre,
+    & table {
+      margin: 0.6em 0;
+    }
+
+    & strong {
+      font-weight: 680;
     }
 
     & ul,
     & ol {
-      padding-left: 1.4em;
+      padding-left: 1.5em;
+    }
+
+    & li {
+      margin: 0.2em 0;
+
+      & > ul,
+      & > ol {
+        margin: 0.2em 0;
+      }
+
+      &::marker {
+        color: var(--ink);
+        font-weight: 600;
+      }
+    }
+
+    & .contains-task-list {
+      padding-left: 0.1em;
+      list-style: none;
+
+      & .contains-task-list {
+        padding-left: 1.5em;
+      }
+    }
+
+    & .task-list-item > input {
+      width: 1.05em;
+      height: 1.05em;
+      margin: 0 0.45em 0 0;
+      vertical-align: -0.15em;
+      accent-color: var(--ink);
     }
 
     & blockquote {
-      padding-left: 0.8em;
-      border-left: 3px solid var(--note-ink-border);
-      opacity: 0.85;
+      padding: 0.35em 0.9em;
+      border-left: 3px solid var(--ink);
+      border-radius: 2px 6px 6px 2px;
+      background: #ffffff40;
+      font-style: italic;
+
+      & > :first-child {
+        margin-top: 0;
+      }
+
+      & > :last-child {
+        margin-bottom: 0;
+      }
     }
 
     & code {
-      font: 0.9em ui-monospace, 'Cascadia Code', Consolas, monospace;
+      font: 0.88em var(--font-mono);
+      font-variant-ligatures: none;
       background: var(--note-code-bg);
-      padding: 0.1em 0.3em;
-      border-radius: 4px;
+      padding: 0.15em 0.4em;
+      border-radius: 5px;
     }
 
     & pre {
-      background: var(--note-code-bg);
-      padding: 8px 10px;
-      border-radius: 6px;
+      padding: 10px 12px;
+      border-radius: 8px;
       overflow-x: auto;
+      background: var(--note-pre-bg);
+      color: var(--note-pre-text);
+      line-height: 1.55;
 
       & code {
         background: none;
         padding: 0;
+        overflow-wrap: normal;
       }
     }
 
     & table {
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
+      border: 1px solid var(--note-ink-border);
+      border-radius: 8px;
+      overflow: hidden;
     }
 
     & th,
     & td {
-      border: 1px solid var(--note-ink-border);
-      padding: 2px 6px;
+      padding: 4px 10px;
+      border-bottom: 1px solid var(--note-ink-border);
+      text-align: left;
+    }
+
+    & th {
+      background: #ffffff40;
+      font-weight: 650;
+    }
+
+    & tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    & hr {
+      margin: 1em 0;
+      border: 0;
+      border-top: 1px solid var(--note-ink-border);
+    }
+
+    & img {
+      max-width: 100%;
+      border-radius: 8px;
     }
 
     & a {
       color: inherit;
+      font-weight: 550;
+      text-decoration-color: var(--note-ink-border);
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 3px;
+
+      &:hover {
+        text-decoration-color: currentColor;
+      }
     }
 
+    /* A dark shade of the note's color with light text, so tags stand out on every note. */
     & .tag {
       display: inline-block;
-      padding: 0 0.5em;
-      border-radius: 999px;
-      background: var(--note-tag-bg);
-      font-size: 0.9em;
+      padding: 0.1em 0.6em;
+      border-radius: 6px;
+      background: color-mix(in oklab, var(--c) 38%, var(--note-text));
+      color: color-mix(in oklab, var(--c) 25%, #fff);
+      font-size: 0.86em;
+      font-weight: 600;
+      line-height: 1.5;
     }
   }
 }

@@ -1,7 +1,5 @@
 @layer components {
   .note-card {
-    --c: var(--note-yellow);
-    --s: var(--note-yellow-stripe);
     position: absolute;
     display: flex;
     flex-direction: column;
@@ -11,26 +9,6 @@
     box-shadow: var(--note-shadow);
     overflow: hidden;
     transition: opacity 0.15s;
-
-    &[data-color='red'] {
-      --c: var(--note-red);
-      --s: var(--note-red-stripe);
-    }
-
-    &[data-color='orange'] {
-      --c: var(--note-orange);
-      --s: var(--note-orange-stripe);
-    }
-
-    &[data-color='green'] {
-      --c: var(--note-green);
-      --s: var(--note-green-stripe);
-    }
-
-    &[data-color='blue'] {
-      --c: var(--note-blue);
-      --s: var(--note-blue-stripe);
-    }
 
     &[data-striped='true'] {
       background: repeating-linear-gradient(135deg, var(--c) 0 12px, var(--s) 12px 24px);
@@ -48,22 +26,23 @@
     & > .note-header {
       flex: none;
       display: flex;
-      justify-content: flex-end;
       align-items: center;
-      height: 20px;
-      padding: 0 6px;
+      height: 24px;
+      padding: 0 10px;
       background: var(--note-header-bg);
       cursor: grab;
       touch-action: none;
       user-select: none;
 
-      & > .note-badge {
-        font-size: 10px;
+      /* Quiet status line in a darkened shade of the note's own color. */
+      & > .note-status {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: color-mix(in oklab, var(--c) 30%, var(--note-text));
+        font-size: 11px;
+        font-weight: 600;
         line-height: 1;
-        padding: 2px 6px;
-        border-radius: 999px;
-        background: var(--note-badge-bg);
-        color: var(--note-badge-text);
         white-space: nowrap;
       }
     }
@@ -75,7 +54,7 @@
     & > .note-body {
       flex: 1;
       min-height: 0;
-      padding: 8px 10px;
+      padding: 10px 12px;
       overflow: auto;
     }
 
@@ -88,7 +67,8 @@
       resize: none;
       background: transparent;
       color: inherit;
-      font: 13px/1.45 ui-monospace, 'Cascadia Code', Consolas, monospace;
+      font: 13px/1.55 var(--font-mono);
+      font-variant-ligatures: none;
     }
 
     & > .note-handle {

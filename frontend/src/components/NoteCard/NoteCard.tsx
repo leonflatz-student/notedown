@@ -1,8 +1,9 @@
 import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import type { Note } from '../../api'
 import type { Mode } from '../BottomBar/BottomBar'
+import Icon from '../Icon/Icon'
 import Markdown from '../../lib/markdown/Markdown'
-import { badgeFor, displayContent, isStriped } from '../../lib/noteDisplay'
+import { displayContent, isStriped, statusOf } from '../../lib/noteDisplay'
 import { applyGesture, CORNERS, type Gesture } from '../../lib/noteGesture'
 import type { Rect } from '../../lib/viewport'
 import './NoteCard.css'
@@ -60,7 +61,7 @@ function NoteCard({
   }, [autoFocus, mode, onFocusHandled])
 
   const rect: Rect = draft ?? { x: note.x, y: note.y, width: note.width, height: note.height }
-  const badge = badgeFor(note)
+  const status = statusOf(note)
 
   const start = (gesture: Gesture) => (e: PointerEvent<HTMLElement>) => {
     if (e.button !== 0) return
@@ -118,7 +119,12 @@ function NoteCard({
       }}
     >
       <header className="note-header" onPointerDown={start({ kind: 'move' })} {...dragProps}>
-        {badge && <span className="note-badge">{badge}</span>}
+        {status && (
+          <span className="note-status">
+            <Icon name={status.icon} size={13} strokeWidth={2.4} />
+            {status.label}
+          </span>
+        )}
       </header>
       {mode === 'edit' ? (
         <textarea

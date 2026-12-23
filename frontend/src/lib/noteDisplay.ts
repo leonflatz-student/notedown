@@ -1,6 +1,10 @@
 import type { Note } from '../api'
 
-export type Badge = 'pending' | 'declined' | 'edit pending' | 'edit declined' | 'deletion requested'
+/** What a note's header says about its review. */
+export interface NoteStatus {
+  label: string
+  icon: 'clock' | 'cross' | 'trash'
+}
 
 /** The revision's text when the caller has an edit revision, otherwise the note's own content. */
 export function displayContent(n: Note): string {
@@ -12,12 +16,23 @@ export function isStriped(n: Note): boolean {
   return n.state === 'local' || n.myRevision !== null
 }
 
-export function badgeFor(n: Note): Badge | null {
-  if (n.state === 'local') return n.reviewStatus
+export function statusOf(n: Note): NoteStatus | null {
+  if (n.state === 'local') {
+    if (!n.reviewStatus) return null
+    return n.reviewStatus === 'pending'
+      ? { label: 'Waiting for review', icon: 'clock' }
+      : { label: 'Declined', icon: 'cross' }
+  }
   const r = n.myRevision
   if (!r) return null
-  if (r.kind === 'delete') return r.status === 'pending' ? 'deletion requested' : 'declined'
-  return r.status === 'pending' ? 'edit pending' : 'edit declined'
+  if (r.kind === 'delete') {
+    return r.status === 'pending'
+      ? { label: 'Deletion requested', icon: 'trash' }
+      : { label: 'Deletion declined', icon: 'cross' }
+  }
+  return r.status === 'pending'
+    ? { label: 'Edit waiting for review', icon: 'clock' }
+    : { label: 'Edit declined', icon: 'cross' }
 }
 
 /** First non-empty line with Markdown markers stripped; 'Untitled' when there is none. */
