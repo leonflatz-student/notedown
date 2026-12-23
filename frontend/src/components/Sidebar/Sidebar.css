@@ -4,19 +4,17 @@
     flex: none;
     display: flex;
     flex-direction: column;
-    gap: var(--gap);
+    gap: 12px;
     padding: var(--gap);
     min-height: 0;
 
-    /* The line runs to the window's edge and sets the header off from the notes. */
     & > .sidebar-header {
       flex: none;
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-left: calc(var(--gap) * -1);
-      padding: 0 0 var(--gap) calc(var(--gap) + 6px);
-      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      height: 44px;
+      padding: 0 4px 0 8px;
       color: var(--text-h);
       user-select: none;
 

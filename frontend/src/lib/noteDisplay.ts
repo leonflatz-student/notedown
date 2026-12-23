@@ -35,18 +35,34 @@ export function statusOf(n: Note): NoteStatus | null {
     : { label: 'Edit declined', icon: 'cross' }
 }
 
-/** First non-empty line with Markdown markers stripped; 'Untitled' when there is none. */
+/** The non-empty lines with Markdown markers stripped. */
+function plainLines(content: string): string[] {
+  return content
+    .split(/\r?\n/)
+    .map((raw) =>
+      raw
+        .replace(/^\s*(?:>\s*)*/, '')
+        .replace(/^(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/, '')
+        .replace(/^(?:```|~~~)\w*/, '')
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/[*_`~]+/g, '')
+        .trim(),
+    )
+    .filter(Boolean)
+}
+
+const PREVIEW_LENGTH = 120
+
+/** The first line as title ('Untitled' when there is none) and the start of the remaining text. */
+export function summarize(content: string): { title: string; preview: string } {
+  const [title = 'Untitled', ...rest] = plainLines(content)
+  // Rules and table separators have no letters or digits and would only be noise.
+  const preview = rest.filter((line) => /[\p{L}\p{N}]/u.test(line)).join(' ').slice(0, PREVIEW_LENGTH)
+  return { title, preview }
+}
+
 export function firstLine(content: string): string {
-  for (const raw of content.split(/\r?\n/)) {
-    const line = raw
-      .replace(/^\s*(?:>\s*)*/, '')
-      .replace(/^(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)/, '')
-      .replace(/^(?:```|~~~)\w*/, '')
-      .replace(/[*_`~]+/g, '')
-      .trim()
-    if (line) return line
-  }
-  return 'Untitled'
+  return summarize(content).title
 }
 
 export function matchesQuery(n: Note, q: string): boolean {

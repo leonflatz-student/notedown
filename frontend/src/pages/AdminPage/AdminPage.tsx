@@ -3,6 +3,7 @@ import { adminApi, ApiError, type ReviewItem, type ReviewKind } from '../../api'
 import Icon, { type IconName } from '../../components/Icon/Icon'
 import Island from '../../components/Island/Island'
 import { firstLine } from '../../lib/noteDisplay'
+import { relativeTime } from '../../lib/relativeTime'
 import DiffView from './DiffView'
 import { errorMessage, useReviewQueue } from './useReviewQueue'
 import './AdminPage.css'
@@ -13,24 +14,6 @@ const KINDS: Record<ReviewKind, { label: string; icon: IconName }> = {
   newNote: { label: 'New note', icon: 'notePlus' },
   edit: { label: 'Edit', icon: 'pencil' },
   delete: { label: 'Deletion', icon: 'trash' },
-}
-
-const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ['year', 365 * 24 * 3600],
-  ['month', 30 * 24 * 3600],
-  ['day', 24 * 3600],
-  ['hour', 3600],
-  ['minute', 60],
-]
-
-function relativeTime(iso: string): string {
-  const seconds = (new Date(iso).getTime() - Date.now()) / 1000
-  if (!Number.isFinite(seconds)) return ''
-  for (const [unit, size] of UNITS) {
-    if (Math.abs(seconds) >= size) return rtf.format(Math.trunc(seconds / size), unit)
-  }
-  return rtf.format(0, 'second')
 }
 
 /** The item after the decided one that is still pending, else the nearest one before it, else none. */

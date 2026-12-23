@@ -37,6 +37,8 @@
     --bg-app: light-dark(#e2deef, #121019);
     --island-bg: light-dark(#faf9fd, #1d1a28);
     --hover: light-dark(#ece8f7, #2b263b);
+    /* Quiet surface for things set into the app background, such as the search field and the minimap. */
+    --well: light-dark(#ffffff8c, #ffffff0d);
     --border: light-dark(#c3badb, #342e47);
     --dot: light-dark(#bdb5d3, #3e3754);
     --accent: light-dark(#7034ea, #a885ff);

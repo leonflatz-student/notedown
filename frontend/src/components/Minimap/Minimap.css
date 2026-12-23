@@ -1,11 +1,12 @@
 @layer components {
-  /* Framed, so its bounds are clear and it is set off from the list above. */
+  /* The same surface as the search field: the two close off the list at the top and bottom. */
   .minimap {
     flex: none;
-    height: 200px;
+    height: 180px;
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--island-radius);
+    background: var(--well);
 
     & > .minimap-surface {
       position: relative;

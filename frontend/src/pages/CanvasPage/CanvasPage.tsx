@@ -158,7 +158,7 @@ export default function CanvasPage() {
         onOpenSettings={() => setOverlay('settings')}
         onOpenHelp={() => setOverlay('help')}
       >
-        <NoteSearch notes={notes} query={query} onQuery={setQuery} onPick={pickNote} />
+        <NoteSearch notes={notes} query={query} onQuery={setQuery} selectedId={selectedId} onPick={pickNote} />
         <Minimap
           notes={notes}
           viewport={viewport}
