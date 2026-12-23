@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 import type { Note } from '../../api'
 import Canvas from '../../components/Canvas/Canvas'
-import BottomBar, { type Mode } from '../../components/BottomBar/BottomBar'
+import BottomBar from '../../components/BottomBar/BottomBar'
 import ContextMenu, { type MenuItem } from '../../components/ContextMenu/ContextMenu'
 import HelpOverlay from '../../components/HelpOverlay/HelpOverlay'
 import Minimap from '../../components/Minimap/Minimap'
-import SearchIsland from '../../components/SearchIsland/SearchIsland'
+import ModeToggle, { type Mode } from '../../components/ModeToggle/ModeToggle'
+import NoteSearch from '../../components/NoteSearch/NoteSearch'
 import SettingsOverlay from '../../components/SettingsOverlay/SettingsOverlay'
 import Sidebar, { SIDEBAR_MAX, SIDEBAR_MIN } from '../../components/Sidebar/Sidebar'
 import Tour from '../../components/Tour/Tour'
@@ -152,7 +153,15 @@ export default function CanvasPage() {
   return (
     <div className="canvas-page" data-mode={mode}>
       <Sidebar width={sidebarWidth} onWidthChange={(w) => setSidebarWidth(clampWidth(w))}>
-        <SearchIsland notes={notes} query={query} onQuery={setQuery} onPick={pickNote} />
+        <NoteSearch notes={notes} query={query} onQuery={setQuery} onPick={pickNote} />
+        <BottomBar
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={undo}
+          onRedo={redo}
+          onOpenSettings={() => setOverlay('settings')}
+          onOpenHelp={() => setOverlay('help')}
+        />
         <Minimap
           notes={notes}
           viewport={viewport}
@@ -160,16 +169,6 @@ export default function CanvasPage() {
           dimmed={dimmed}
           onCenter={centerOn}
           onFit={fitRect}
-        />
-        <BottomBar
-          mode={mode}
-          onModeChange={setMode}
-          canUndo={canUndo}
-          canRedo={canRedo}
-          onUndo={undo}
-          onRedo={redo}
-          onOpenSettings={() => setOverlay('settings')}
-          onOpenHelp={() => setOverlay('help')}
         />
       </Sidebar>
       <Canvas
@@ -188,6 +187,7 @@ export default function CanvasPage() {
         onUpdateLayout={updateSettings}
         onContent={setContent}
       />
+      <ModeToggle mode={mode} onModeChange={setMode} />
       {error && (
         <div className="canvas-error" role="alert">
           <span>{error}</span>

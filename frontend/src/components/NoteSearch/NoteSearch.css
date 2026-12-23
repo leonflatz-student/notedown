@@ -1,16 +1,18 @@
 @layer components {
-  .search-island {
+  .note-search {
+    flex: 1 1 0;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 
-    /* No box of its own: the field is part of the card, set off from the list by a hairline. */
+    /* No box of its own; a line appears only while it is in use. */
     & > .search-field {
       flex: none;
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 0 14px;
-      border-bottom: 1px solid var(--border);
+      padding: 0 8px;
+      border-bottom: 1px solid transparent;
       color: var(--text);
       cursor: text;
       transition: border-color 0.15s, color 0.15s;
@@ -38,14 +40,14 @@
 
     & > .search-empty {
       margin: 0;
-      padding: 8px 14px;
+      padding: 8px;
     }
 
     & > .search-list {
       flex: 1 1 0;
       min-height: 0;
       margin: 0;
-      padding: 6px;
+      padding: 4px 0;
       list-style: none;
       overflow-y: auto;
     }

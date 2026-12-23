@@ -1,5 +1,12 @@
 @layer components {
+  /* Bleeds into the window's bottom left corner and fades out towards the rest of the page. */
   .minimap {
+    flex: none;
+    height: 210px;
+    margin: 0 0 calc(var(--gap) * -1) calc(var(--gap) * -1);
+    mask-image: linear-gradient(to top, #000 85%, transparent), linear-gradient(to right, #000 90%, transparent);
+    mask-composite: intersect;
+
     & > .minimap-surface {
       position: relative;
       height: 100%;

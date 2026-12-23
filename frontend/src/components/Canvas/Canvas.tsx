@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import type { Note } from '../../api'
 import { wheelScale, wheelZoomFactor, type Point, type Rect, type Viewport } from '../../lib/viewport'
-import type { Mode } from '../BottomBar/BottomBar'
+import type { Mode } from '../ModeToggle/ModeToggle'
 import Island from '../Island/Island'
 import NoteCard from '../NoteCard/NoteCard'
 import './Canvas.css'

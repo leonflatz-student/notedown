@@ -41,15 +41,5 @@
         outline: none;
       }
     }
-
-    & > .island {
-      flex: 1 1 0;
-
-      /* The overview keeps a fixed height; the search list takes the rest. */
-      &.minimap {
-        flex: none;
-        height: 190px;
-      }
-    }
   }
 }

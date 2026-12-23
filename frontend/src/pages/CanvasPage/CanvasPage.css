@@ -11,6 +11,12 @@
       margin: var(--gap) var(--gap) var(--gap) 0;
     }
 
+    & > .mode-toggle {
+      position: absolute;
+      top: calc(var(--gap) * 2.5);
+      right: calc(var(--gap) * 2.5);
+    }
+
     & > .canvas-error {
       position: absolute;
       right: calc(var(--gap) * 2);

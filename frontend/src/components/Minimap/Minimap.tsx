@@ -9,12 +9,10 @@ import {
   spanBounds,
   toWorld,
   visibleRect,
-  worldBounds,
   type MinimapMap,
 } from '../../lib/minimap'
 import { isStriped } from '../../lib/noteDisplay'
 import { wheelZoomFactor, type Point, type Rect, type Size, type Viewport } from '../../lib/viewport'
-import Island from '../Island/Island'
 import './Minimap.css'
 
 /** A pointer that moves less than this many pixels is a click, not a drag. */
@@ -45,7 +43,7 @@ function px(r: Rect) {
 }
 
 /**
- * Every note and the current view, with room around them. Click to center, drag to zoom to an area,
+ * The current view and the notes around it. Click to center, drag to zoom to an area,
  * Ctrl+wheel to zoom the minimap itself.
  */
 export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter, onFit }: MinimapProps) {
@@ -77,10 +75,10 @@ export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter,
   }, [])
 
   const view = visibleRect(viewport, screenSize)
-  const map: MinimapMap | null = useMemo(() => {
-    const visible = visibleRect(viewport, screenSize)
-    return fitMap(spanBounds(worldBounds(notes, visible), visible, span), box)
-  }, [notes, viewport, screenSize, span, box])
+  const map: MinimapMap | null = useMemo(
+    () => fitMap(spanBounds(visibleRect(viewport, screenSize), span), box),
+    [viewport, screenSize, span, box],
+  )
 
   /** Pointer position inside the surface, clamped to it. */
   function localPoint(e: PointerEvent<HTMLDivElement>): Point {
@@ -127,7 +125,7 @@ export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter,
   }
 
   return (
-    <Island className="minimap" label="Overview">
+    <section className="minimap" aria-label="Overview">
       <div
         ref={surfaceRef}
         className="minimap-surface"
@@ -153,6 +151,6 @@ export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter,
         {map && <div className="minimap-view" style={px(rectToMinimap(map, view))} />}
         {selection && <div className="minimap-selection" style={px(selection)} />}
       </div>
-    </Island>
+    </section>
   )
 }

@@ -4,26 +4,21 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 2px;
 
     & .button-group {
       display: flex;
     }
 
-    & .icon-button,
-    & .mode-toggle button {
+    & .icon-button {
       display: grid;
       place-items: center;
-      border: 0;
-      background: transparent;
-      color: var(--text);
-      border-radius: 8px;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    & .icon-button {
       width: 32px;
       height: 32px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text);
+      transition: background 0.15s, color 0.15s;
 
       &:hover:not(:disabled) {
         background: var(--hover);
@@ -33,29 +28,6 @@
       &:disabled {
         opacity: 0.35;
         cursor: default;
-      }
-    }
-
-    & .mode-toggle {
-      display: flex;
-      gap: 2px;
-      padding: 2px;
-      background: var(--island-bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-
-      & button {
-        width: 30px;
-        height: 26px;
-
-        &:hover {
-          color: var(--text-h);
-        }
-
-        &[aria-pressed='true'] {
-          background: var(--accent-soft);
-          color: var(--accent);
-        }
       }
     }
   }

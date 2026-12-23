@@ -1,7 +1,4 @@
-import { boundsOf, type Point, type Rect, type Size, type Viewport } from './viewport'
-
-/** Share of the world bounds added on every side. */
-export const MINIMAP_PADDING = 0.1
+import type { Point, Rect, Size, Viewport } from './viewport'
 
 /** Maps canvas (world) coordinates onto a minimap surface: `screen = (world - bounds origin) * scale + offset`. */
 export interface MinimapMap {
@@ -16,41 +13,22 @@ export function visibleRect(v: Viewport, screenSize: Size): Rect {
   return { x: v.x, y: v.y, width: screenSize.width / v.zoom, height: screenSize.height / v.zoom }
 }
 
-/** The bounds of the notes and the visible rect, grown by `MINIMAP_PADDING` on every side. */
-export function worldBounds(notes: Rect[], visible: Rect): Rect {
-  const b = boundsOf([...notes, visible])!
-  const padX = b.width * MINIMAP_PADDING
-  const padY = b.height * MINIMAP_PADDING
-  return {
-    x: b.x - padX,
-    y: b.y - padY,
-    width: Math.max(b.width + 2 * padX, 1),
-    height: Math.max(b.height + 2 * padY, 1),
-  }
-}
-
-/** How far the minimap is zoomed out by default: it shows 3 times the area's width and height. */
-export const MINIMAP_DEFAULT_SPAN = 3
-const MIN_SPAN = 0.2
-const MAX_SPAN = 12
+/** The minimap shows this many times the width and height of the screen by default. */
+export const MINIMAP_DEFAULT_SPAN = 1.8
+const MIN_SPAN = 1
+const MAX_SPAN = 30
 
 export function clampSpan(span: number): number {
   return Math.min(MAX_SPAN, Math.max(MIN_SPAN, span))
 }
 
-/**
- * `bounds` with its size multiplied by `span`. From 1 up it stays centered on the bounds; below 1 not everything
- * fits anymore, so it moves towards the center of `visible`, the part the user is looking at.
- */
-export function spanBounds(bounds: Rect, visible: Rect, span: number): Rect {
-  const width = bounds.width * span
-  const height = bounds.height * span
-  const t = Math.min(span, 1)
-  const mid = (start: number, size: number, viewStart: number, viewSize: number) =>
-    (start + size / 2) * t + (viewStart + viewSize / 2) * (1 - t)
+/** The area `span` times as wide and high as `visible`, around the same center. */
+export function spanBounds(visible: Rect, span: number): Rect {
+  const width = Math.max(visible.width * span, 1)
+  const height = Math.max(visible.height * span, 1)
   return {
-    x: mid(bounds.x, bounds.width, visible.x, visible.width) - width / 2,
-    y: mid(bounds.y, bounds.height, visible.y, visible.height) - height / 2,
+    x: visible.x + (visible.width - width) / 2,
+    y: visible.y + (visible.height - height) / 2,
     width,
     height,
   }

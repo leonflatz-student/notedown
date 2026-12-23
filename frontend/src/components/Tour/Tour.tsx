@@ -11,16 +11,17 @@ interface Layout {
   highlight: Rect | null
 }
 
-/** Beside the target (the targets sit on the left edge), kept on screen; centered without a target. */
+/** To the right of the target, or to the left when there is no room; centered without a target. */
 function place(target: string | undefined, popup: HTMLElement): Layout {
   const el = target ? document.querySelector(`[data-tour="${target}"]`) : null
   const { offsetWidth: width, offsetHeight: height } = popup
   if (!el) return { popup: { x: (innerWidth - width) / 2, y: (innerHeight - height) / 2 }, highlight: null }
   const r = el.getBoundingClientRect()
   const clamp = (v: number, max: number) => Math.max(MARGIN, Math.min(v, max - MARGIN))
+  const fitsRight = r.right + MARGIN + width <= innerWidth - MARGIN
   return {
     popup: {
-      x: clamp(r.right + MARGIN, innerWidth - width),
+      x: clamp(fitsRight ? r.right + MARGIN : r.left - MARGIN - width, innerWidth - width),
       y: clamp(r.top + r.height / 2 - height / 2, innerHeight - height),
     },
     highlight: {

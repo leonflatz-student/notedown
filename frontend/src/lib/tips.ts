@@ -22,7 +22,7 @@ export const TIPS: readonly Tip[] = [
   },
   {
     title: 'See the big picture',
-    text: 'Click the map to jump there, or drag an area to zoom to it. Ctrl and scroll zooms the map itself.',
+    text: 'The map shows what is around your view. Click it to jump there, or drag an area to zoom to it. Ctrl and scroll zooms the map itself.',
     target: 'minimap',
   },
   {

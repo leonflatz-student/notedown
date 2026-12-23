@@ -1,0 +1,32 @@
+@layer components {
+  .mode-toggle {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--island-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 2px 8px #0000001f;
+
+    & button {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 28px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text);
+      transition: background 0.15s, color 0.15s;
+
+      &:hover {
+        color: var(--text-h);
+      }
+
+      &[aria-pressed='true'] {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+    }
+  }
+}

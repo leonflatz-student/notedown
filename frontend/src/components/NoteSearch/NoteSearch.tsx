@@ -2,10 +2,9 @@ import { useMemo } from 'react'
 import type { Note } from '../../api'
 import { displayContent, firstLine, isStriped, matchesQuery } from '../../lib/noteDisplay'
 import Icon from '../Icon/Icon'
-import Island from '../Island/Island'
-import './SearchIsland.css'
+import './NoteSearch.css'
 
-interface SearchIslandProps {
+interface NoteSearchProps {
   notes: Note[]
   query: string
   onQuery(query: string): void
@@ -13,7 +12,7 @@ interface SearchIslandProps {
 }
 
 /** A search box above the list of notes (all of them, or only the matches), most recently changed first. */
-export default function SearchIsland({ notes, query, onQuery, onPick }: SearchIslandProps) {
+export default function NoteSearch({ notes, query, onQuery, onPick }: NoteSearchProps) {
   const entries = useMemo(
     () =>
       notes
@@ -24,7 +23,7 @@ export default function SearchIsland({ notes, query, onQuery, onPick }: SearchIs
   )
 
   return (
-    <Island className="search-island" label="Notes">
+    <section className="note-search" aria-label="Notes">
       <label className="search-field" data-tour="search">
         <Icon name="search" size={16} strokeWidth={2} />
         <input
@@ -54,6 +53,6 @@ export default function SearchIsland({ notes, query, onQuery, onPick }: SearchIs
           ))}
         </ul>
       )}
-    </Island>
+    </section>
   )
 }

@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import type { Note } from '../../api'
-import type { Mode } from '../BottomBar/BottomBar'
+import type { Mode } from '../ModeToggle/ModeToggle'
 import Icon from '../Icon/Icon'
 import Markdown from '../../lib/markdown/Markdown'
 import { displayContent, isStriped, statusOf } from '../../lib/noteDisplay'
