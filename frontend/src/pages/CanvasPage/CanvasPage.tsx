@@ -82,8 +82,7 @@ export default function CanvasPage() {
   const sidebarWidth = clampWidth(storedWidth)
 
   const openMenu = (e: MouseEvent, noteId: string | null) => {
-    // A focused editor keeps the native menu so copy and paste work.
-    if (e.target instanceof HTMLTextAreaElement && document.activeElement === e.target) return
+    if (e.shiftKey) return // the browser's own menu, e.g. for spelling or paste in the editor
     e.preventDefault()
     const bounds = containerRef.current?.getBoundingClientRect()
     if (!bounds) return
