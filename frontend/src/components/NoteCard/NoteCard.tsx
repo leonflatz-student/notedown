@@ -23,6 +23,7 @@ interface NoteCardProps {
   mode: Mode
   zoom: number
   dimmed: boolean
+  selected: boolean
   /** Focus the text editor (once it is shown), e.g. for a note that was just created. */
   autoFocus: boolean
   /** Called after the editor took the requested focus, so the parent can drop the request. */
@@ -33,25 +34,30 @@ interface NoteCardProps {
   onCommitLayout(id: string, rect: Rect): void
   onContent(id: string, text: string): void
   onContextMenu(e: MouseEvent, id: string): void
+  /** Called when the card or its editor takes focus. */
+  onSelect(id: string): void
 }
 
 /** Callbacks take the note id so the parent can pass one stable function to every card; memo then skips
- * re-rendering (and re-parsing Markdown for) cards whose note, mode, zoom and dimmed flag are unchanged. */
+ * re-rendering (and re-parsing Markdown for) cards whose note, mode, zoom and flags are unchanged. */
 function NoteCard({
   note,
   mode,
   zoom,
   dimmed,
+  selected,
   autoFocus,
   onFocusHandled,
   onMove,
   onCommitLayout,
   onContent,
   onContextMenu,
+  onSelect,
 }: NoteCardProps) {
   const [draft, setDraft] = useState<Rect | null>(null)
   const drag = useRef<Drag | null>(null)
   const draftRef = useRef<Rect | null>(null)
+  const cardRef = useRef<HTMLElement>(null)
   const editorRef = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -67,6 +73,8 @@ function NoteCard({
     if (e.button !== 0) return
     e.preventDefault()
     e.stopPropagation()
+    // preventDefault above also stops the browser from moving focus: take it from any editor, so Delete means this card.
+    cardRef.current?.focus({ preventScroll: true })
     e.currentTarget.setPointerCapture(e.pointerId)
     drag.current = {
       gesture,
@@ -107,10 +115,15 @@ function NoteCard({
 
   return (
     <article
+      ref={cardRef}
+      tabIndex={-1}
+      aria-current={selected}
       className="note-card"
       data-color={note.color}
       data-striped={isStriped(note)}
       data-dimmed={dimmed}
+      data-selected={selected}
+      onFocus={() => onSelect(note.id)}
       data-dragging={draft !== null}
       style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
       onContextMenu={(e) => {

@@ -1,13 +1,16 @@
-import { useCallback, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 import type { Note } from '../../api'
 import Canvas from '../../components/Canvas/Canvas'
 import BottomBar, { type Mode } from '../../components/BottomBar/BottomBar'
 import ContextMenu, { type MenuItem } from '../../components/ContextMenu/ContextMenu'
+import HelpOverlay from '../../components/HelpOverlay/HelpOverlay'
 import Minimap from '../../components/Minimap/Minimap'
 import SearchIsland from '../../components/SearchIsland/SearchIsland'
 import SettingsOverlay from '../../components/SettingsOverlay/SettingsOverlay'
 import Sidebar, { SIDEBAR_MAX, SIDEBAR_MIN } from '../../components/Sidebar/Sidebar'
+import Tour from '../../components/Tour/Tour'
 import { useLocalStorage } from '../../hooks/useLocalStorage'
+import { useNoteHistory } from '../../hooks/useNoteHistory'
 import { useNotes } from '../../hooks/useNotes'
 import { useViewport } from '../../hooks/useViewport'
 import { matchesQuery } from '../../lib/noteDisplay'
@@ -15,6 +18,7 @@ import { screenToCanvas, type Point } from '../../lib/viewport'
 import './CanvasPage.css'
 
 const DEFAULT_SIDEBAR_WIDTH = 280
+const NEW_NOTE = { width: 260, height: 180, color: 'yellow', content: '' } as const
 
 function clampWidth(w: number): number {
   if (!Number.isFinite(w)) return DEFAULT_SIDEBAR_WIDTH
@@ -32,25 +36,36 @@ interface MenuState {
   canvasPoint: Point
 }
 
-/** A delete request is offered unless one is already waiting for review. */
-function canRequestDeletion(n: Note): boolean {
-  return n.state === 'global' && (n.myRevision?.kind !== 'delete' || n.myRevision.status === 'declined')
+/** What is open on top of the page. */
+type Overlay = 'settings' | 'help' | 'tour'
+
+/** A private note can always be deleted; for a public one, unless a deletion request is already waiting. */
+function canDelete(n: Note): boolean {
+  return n.state === 'local' || n.myRevision?.kind !== 'delete' || n.myRevision.status === 'declined'
 }
 
 export default function CanvasPage() {
   const [storedMode, setMode] = useLocalStorage<Mode>('notedown.mode', 'view')
   const [storedWidth, setSidebarWidth] = useLocalStorage<number>('notedown.sidebarWidth', DEFAULT_SIDEBAR_WIDTH)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [tourDone, setTourDone] = useLocalStorage<boolean>('notedown.tourDone', false)
+  const [overlay, setOverlay] = useState<Overlay | null>(tourDone ? null : 'tour')
 
   const { viewport, size, panBy, zoomAt, centerOn, fitRect, containerRef } = useViewport()
-  const { notes, error, dismissError, createNote, updateLayout, setColor, setContent, deleteNote, withdrawRevision } = useNotes()
+  const noteActions = useNotes()
+  const { notes, error, dismissError } = noteActions
+  const { createNote, updateSettings, setContent, deleteNote, withdrawRevision, undo, redo, canUndo, canRedo } =
+    useNoteHistory(noteActions)
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [query, setQuery] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
 
   // Stable per query so the memoised note cards only re-render when the match set can change.
   const dimmed = useCallback((n: Note) => !matchesQuery(n, query), [query])
-  const pickNote = (n: Note) => centerOn({ x: n.x + n.width / 2, y: n.y + n.height / 2 })
+  const pickNote = (n: Note) => {
+    centerOn({ x: n.x + n.width / 2, y: n.y + n.height / 2 })
+    setSelectedId(n.id)
+  }
 
   const mode = parseMode(storedMode)
 
@@ -58,7 +73,7 @@ export default function CanvasPage() {
 
   /** A fresh note is empty, so go straight to typing: edit mode, with the new card's editor focused. */
   const addNote = async (at: Point) => {
-    const note = await createNote(at)
+    const note = await createNote({ ...at, ...NEW_NOTE })
     if (!note) return
     setMode('edit')
     setFocusId(note.id)
@@ -79,6 +94,36 @@ export default function CanvasPage() {
   }
   const closeMenu = useCallback(() => setMenu(null), [])
 
+  const selected = notes.find((n) => n.id === selectedId)
+  const shortcutsOn = menu === null && overlay === null
+  useEffect(() => {
+    if (!shortcutsOn) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      const field = e.target instanceof Element ? e.target.closest('input, textarea') : null
+      const key = e.key.toLowerCase()
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
+        // Note text is part of the history; other fields (search) keep the browser's own undo.
+        if (field && !field.matches('.note-editor')) return
+        e.preventDefault()
+        if (key === 'y' || e.shiftKey) redo()
+        else undo()
+      } else if (e.key === 'Delete' && !field && selected && canDelete(selected)) {
+        e.preventDefault()
+        deleteNote(selected.id)
+      } else if (e.key === 'Escape') {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+        setSelectedId(null)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [shortcutsOn, selected, deleteNote, undo, redo])
+
+  const closeTour = () => {
+    setTourDone(true)
+    setOverlay(null)
+  }
+
   const menuNote = menu?.noteId ? notes.find((n) => n.id === menu.noteId) : undefined
   // The note the menu was opened on is gone (deleted, withdrawn, removed elsewhere): drop the stale state.
   if (menu?.noteId && !menuNote) setMenu(null)
@@ -92,13 +137,13 @@ export default function CanvasPage() {
     } else {
       const id = menuNote.id
       menuItems.push(
-        { colors: true, current: menuNote.color, onPick: (c) => setColor(id, c) },
+        { colors: true, current: menuNote.color, onPick: (color) => updateSettings(id, { color }) },
+        { retention: true, current: menuNote.retentionDays, onPick: (retentionDays) => updateSettings(id, { retentionDays }) },
         switchMode,
       )
-      if (menuNote.state === 'local') {
-        menuItems.push({ label: 'Delete', onSelect: () => deleteNote(id), danger: true })
-      } else if (canRequestDeletion(menuNote)) {
-        menuItems.push({ label: 'Request deletion', onSelect: () => deleteNote(id), danger: true })
+      if (canDelete(menuNote)) {
+        const label = menuNote.state === 'local' ? 'Delete' : 'Request deletion'
+        menuItems.push({ label, onSelect: () => deleteNote(id), danger: true })
       }
       if (menuNote.myRevision) menuItems.push({ label: 'Discard my changes', onSelect: () => withdrawRevision(id) })
     }
@@ -116,7 +161,16 @@ export default function CanvasPage() {
           onCenter={centerOn}
           onFit={fitRect}
         />
-        <BottomBar mode={mode} onModeChange={setMode} onOpenSettings={() => setSettingsOpen(true)} />
+        <BottomBar
+          mode={mode}
+          onModeChange={setMode}
+          canUndo={canUndo}
+          canRedo={canRedo}
+          onUndo={undo}
+          onRedo={redo}
+          onOpenSettings={() => setOverlay('settings')}
+          onOpenHelp={() => setOverlay('help')}
+        />
       </Sidebar>
       <Canvas
         notes={notes}
@@ -127,9 +181,11 @@ export default function CanvasPage() {
         onZoomAt={zoomAt}
         dimmed={dimmed}
         focusId={focusId}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
         onFocusHandled={focusHandled}
         onContextMenu={openMenu}
-        onUpdateLayout={updateLayout}
+        onUpdateLayout={updateSettings}
         onContent={setContent}
       />
       {error && (
@@ -141,7 +197,9 @@ export default function CanvasPage() {
         </div>
       )}
       {menu && menuItems.length > 0 && <ContextMenu at={menu.at} items={menuItems} onClose={closeMenu} />}
-      {settingsOpen && <SettingsOverlay onClose={() => setSettingsOpen(false)} />}
+      {overlay === 'settings' && <SettingsOverlay onClose={() => setOverlay(null)} />}
+      {overlay === 'help' && <HelpOverlay onClose={() => setOverlay(null)} onStartTour={() => setOverlay('tour')} />}
+      {overlay === 'tour' && <Tour onClose={closeTour} />}
     </div>
   )
 }

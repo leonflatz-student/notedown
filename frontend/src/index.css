@@ -147,4 +147,42 @@
     outline: 2px solid var(--accent);
     outline-offset: 1px;
   }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--hover);
+    color: var(--text-h);
+    font-weight: 600;
+    transition: filter 0.15s, opacity 0.15s;
+
+    &:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    &.primary {
+      background: var(--fill-accent);
+      color: #fff;
+    }
+
+    &.accept {
+      background: var(--fill-accept);
+      color: #fff;
+    }
+
+    &.decline {
+      background: var(--fill-decline);
+      color: #fff;
+    }
+  }
 }

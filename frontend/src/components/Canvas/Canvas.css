@@ -2,7 +2,8 @@
   .canvas {
     position: absolute;
     inset: 0;
-    overflow: hidden;
+    /* clip, not hidden: focusing a card must never scroll the canvas out from under its coordinates. */
+    overflow: clip;
     touch-action: none;
     cursor: default;
 

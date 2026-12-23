@@ -26,6 +26,8 @@ export interface Note {
   height: number
   state: NoteState
   reviewStatus: ReviewStatus | null
+  /** The note is deleted after this many days without a change. */
+  retentionDays: number
   myRevision: Revision | null
   createdAt: string
   updatedAt: string
@@ -38,6 +40,8 @@ export interface CreateNote {
   height: number
   color: NoteColor
   content: string
+  /** Defaults to 30 on the server. */
+  retentionDays?: number
 }
 
 export type PatchNote = Partial<CreateNote>
@@ -109,6 +113,17 @@ export const notesApi = {
     return res.status === 204 ? null : ((await res.json()) as Note)
   },
   withdrawRevision: (id: string) => request<Note>(`/notes/${id}/revision`, { method: 'DELETE' }),
+}
+
+/** This browser's own optional settings. */
+export interface Profile {
+  email: string | null
+}
+
+export const profileApi = {
+  get: () => request<Profile>('/profiles/me'),
+  /** A null or empty email removes the stored address. */
+  save: (p: Profile) => request<Profile>('/profiles/me', { method: 'PUT', body: JSON.stringify(p) }),
 }
 
 async function reviewAction(id: string, action: 'accept' | 'decline', submittedAt: string) {

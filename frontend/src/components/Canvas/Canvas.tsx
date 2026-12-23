@@ -21,6 +21,10 @@ interface CanvasProps {
   /** The note whose editor should take focus. */
   focusId?: string | null
   onFocusHandled(): void
+  /** The active note, if any. */
+  selectedId: string | null
+  /** Null when the empty canvas was clicked. Must be stable, like the other card callbacks. */
+  onSelect(id: string | null): void
   /** `noteId` is null for the empty canvas. */
   onContextMenu?(e: MouseEvent, noteId: string | null): void
   onUpdateLayout(id: string, l: Partial<Rect>): void
@@ -48,6 +52,8 @@ export default function Canvas({
   dimmed,
   focusId = null,
   onFocusHandled,
+  selectedId,
+  onSelect,
   onContextMenu,
   onUpdateLayout,
   onContent,
@@ -83,6 +89,7 @@ export default function Canvas({
 
   const pointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || onNote(e.target)) return
+    onSelect(null)
     e.currentTarget.setPointerCapture(e.pointerId)
     panning.current = { x: e.clientX, y: e.clientY }
   }
@@ -130,6 +137,8 @@ export default function Canvas({
               mode={mode}
               zoom={zoom}
               dimmed={dimmed(n)}
+              selected={n.id === selectedId}
+              onSelect={onSelect}
               autoFocus={n.id === focusId}
               onFocusHandled={onFocusHandled}
               onCommitLayout={onUpdateLayout}

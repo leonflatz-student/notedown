@@ -1,0 +1,72 @@
+@layer components {
+  .tour {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow: hidden;
+    outline: none;
+
+    & > .tour-backdrop {
+      position: absolute;
+      inset: 0;
+      background: #0a071299;
+    }
+
+    & > .tour-highlight {
+      position: absolute;
+      border-radius: 14px;
+      box-shadow:
+        0 0 0 2px var(--accent),
+        0 0 0 200vmax #0a071299;
+      transition: all 0.2s;
+    }
+
+    & > .tour-popup {
+      position: absolute;
+      width: min(340px, calc(100vw - 28px));
+      padding: 18px 20px 16px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--island-bg);
+      box-shadow: 0 16px 48px #00000066;
+
+      & > h2 {
+        margin: 0 0 4px;
+        font-size: 16px;
+        letter-spacing: -0.015em;
+      }
+
+      & > p {
+        margin: 0 0 16px;
+      }
+
+      & > footer {
+        display: flex;
+        align-items: center;
+        gap: var(--gap);
+      }
+    }
+
+    & .tour-progress {
+      margin-right: auto;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & .tour-skip {
+      padding: 7px 8px;
+      border: 0;
+      background: none;
+
+      &:hover {
+        color: var(--text-h);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tour > .tour-highlight {
+      transition: none;
+    }
+  }
+}

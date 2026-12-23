@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { NOTE_COLORS, type NoteColor } from '../../api'
 import type { Point } from '../../lib/viewport'
+import Icon from '../Icon/Icon'
 import './ContextMenu.css'
 
 export type MenuItem =
   | { label: string; onSelect(): void; danger?: boolean }
   | { colors: true; current: NoteColor; onPick(c: NoteColor): void }
+  | { retention: true; current: number; onPick(days: number): void }
 
 interface ContextMenuProps {
   /** Screen (viewport) coordinates of the click. */
@@ -15,7 +17,15 @@ interface ContextMenuProps {
 }
 
 const EDGE_MARGIN = 8
-const FOCUSABLE = '[role="menuitem"], .swatch'
+const FOCUSABLE = 'button'
+
+const RETENTION_CHOICES = [
+  { days: 1, short: '1d', long: '1 day' },
+  { days: 7, short: '7d', long: '7 days' },
+  { days: 30, short: '30d', long: '30 days' },
+  { days: 90, short: '90d', long: '90 days' },
+  { days: 365, short: '1y', long: '1 year' },
+]
 
 function colorName(c: NoteColor): string {
   return c.charAt(0).toUpperCase() + c.slice(1)
@@ -95,10 +105,11 @@ export default function ContextMenu({ at, items, onClose }: ContextMenuProps) {
         return go(-1)
       case 'ArrowRight':
       case 'ArrowLeft': {
-        // Inside the swatch row the horizontal arrows step between swatches.
+        // Inside a row (colors, retention) the horizontal arrows step between its buttons.
         const step = e.key === 'ArrowRight' ? 1 : -1
         const neighbour = entries[i + step]
-        if (entries[i]?.classList.contains('swatch') && neighbour?.classList.contains('swatch')) go(i + step)
+        const row = entries[i]?.closest('[role="group"]')
+        if (row && row === neighbour?.closest('[role="group"]')) go(i + step)
         return
       }
       case 'Tab':
@@ -135,6 +146,28 @@ export default function ContextMenu({ at, items, onClose }: ContextMenuProps) {
                 onClick={() => select(() => item.onPick(c))}
               />
             ))}
+          </div>
+        ) : 'retention' in item ? (
+          <div key="retention" className="retention-row" role="group" aria-label="Delete after time without changes">
+            <span className="retention-label" title="The time restarts with every change">
+              <Icon name="clock" size={14} />
+              Delete when unchanged for
+            </span>
+            <div className="retention-choices">
+              {RETENTION_CHOICES.map((c) => (
+                <button
+                  key={c.days}
+                  type="button"
+                  className="retention-choice"
+                  tabIndex={-1}
+                  aria-label={c.long}
+                  aria-pressed={c.days === item.current}
+                  onClick={() => select(() => item.onPick(c.days))}
+                >
+                  {c.short}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <button

@@ -3,18 +3,19 @@ import {
   ApiError,
   connectNotesHub,
   notesApi,
+  type CreateNote,
   type Note,
-  type NoteColor,
   type Revision,
 } from '../api'
 import { backoffDelay, isRetryableStatus } from '../lib/backoff'
-import type { Rect } from '../lib/viewport'
 import { displayContent } from '../lib/noteDisplay'
 
 const SAVE_DELAY_MS = 400
-const NEW_NOTE_SIZE = { width: 260, height: 180 }
 const DISCONNECTED = 'Live updates disconnected — reload'
 const SAVE_RETRYING = 'Could not save your note — retrying'
+
+/** Everything about a note that applies at once, without review: position, size, color, retention. */
+export type NoteSettings = Omit<CreateNote, 'content'>
 
 /**
  * A content save that is waiting for its debounce timer, is on the wire, or failed. The entry (and with it the
@@ -41,8 +42,8 @@ interface MergeOptions {
   fromHub: boolean
   /** A content save for this note is pending or in flight: the typed text wins. */
   contentLocked: boolean
-  /** A layout/color request for this note is in flight: the optimistic values win. */
-  layoutLocked: boolean
+  /** A settings request for this note is in flight: the optimistic values win. */
+  settingsLocked: boolean
 }
 
 function mergeNote(existing: Note | undefined, incoming: Note, o: MergeOptions): Note {
@@ -51,7 +52,7 @@ function mergeNote(existing: Note | undefined, incoming: Note, o: MergeOptions):
   if (o.fromHub && incoming.state === 'global' && incoming.myRevision === null) {
     next = { ...next, myRevision: existing.myRevision }
   }
-  if (o.layoutLocked) {
+  if (o.settingsLocked) {
     next = {
       ...next,
       x: existing.x,
@@ -59,6 +60,7 @@ function mergeNote(existing: Note | undefined, incoming: Note, o: MergeOptions):
       width: existing.width,
       height: existing.height,
       color: existing.color,
+      retentionDays: existing.retentionDays,
     }
   }
   if (o.contentLocked) {
@@ -93,7 +95,7 @@ export function useNotes() {
   const [error, setError] = useState<string | null>(null)
   const notesRef = useRef<Note[]>([])
   const saves = useRef(new Map<string, Save>())
-  const layoutBusy = useRef(new Map<string, number>())
+  const settingsBusy = useRef(new Map<string, number>())
   const loadGeneration = useRef(0)
   const loadsInFlight = useRef(0)
   const loadError = useRef<string | null>(null)
@@ -114,7 +116,7 @@ export function useNotes() {
     (id: string, fromHub: boolean): MergeOptions => ({
       fromHub,
       contentLocked: saves.current.has(id),
-      layoutLocked: (layoutBusy.current.get(id) ?? 0) > 0,
+      settingsLocked: (settingsBusy.current.get(id) ?? 0) > 0,
     }),
     [],
   )
@@ -149,7 +151,7 @@ export function useNotes() {
   }, [setNotes, lockOptions])
 
   /**
-   * A save or layout request just finished. A list request that started before it may carry older data,
+   * A save or settings request just finished. A list request that started before it may carry older data,
    * so drop its result and, if one was running, start a fresh one that sees the saved state.
    */
   const supersedeLoads = useCallback(() => {
@@ -263,7 +265,7 @@ export function useNotes() {
       onUpserted: (n) => applyIncoming(n, true),
       onDeleted: (id) => {
         cancelSave(id)
-        layoutBusy.current.delete(id)
+        settingsBusy.current.delete(id)
         setNotes(notesRef.current.filter((n) => n.id !== id))
       },
       onRevisionChanged: (noteId, rev) => {
@@ -349,43 +351,29 @@ export function useNotes() {
     [patchLocal, flush],
   )
 
-  const sendLayout = useCallback(
-    async (id: string, body: Partial<Rect> & { color?: NoteColor }) => {
-      layoutBusy.current.set(id, (layoutBusy.current.get(id) ?? 0) + 1)
+  /** Applies the change at once and sends it. */
+  const updateSettings = useCallback(
+    async (id: string, change: Partial<NoteSettings>) => {
+      patchLocal(id, (n) => ({ ...n, ...change }))
+      settingsBusy.current.set(id, (settingsBusy.current.get(id) ?? 0) + 1)
       try {
-        await notesApi.patch(id, body)
+        await notesApi.patch(id, change)
         supersedeLoads()
       } catch (err) {
         await fail(err)
       } finally {
-        const left = (layoutBusy.current.get(id) ?? 1) - 1
-        if (left > 0) layoutBusy.current.set(id, left)
-        else layoutBusy.current.delete(id)
+        const left = (settingsBusy.current.get(id) ?? 1) - 1
+        if (left > 0) settingsBusy.current.set(id, left)
+        else settingsBusy.current.delete(id)
       }
     },
-    [fail, supersedeLoads],
-  )
-
-  const updateLayout = useCallback(
-    (id: string, l: Partial<Rect>) => {
-      patchLocal(id, (n) => ({ ...n, ...l }))
-      void sendLayout(id, l)
-    },
-    [patchLocal, sendLayout],
-  )
-
-  const setColor = useCallback(
-    (id: string, color: NoteColor) => {
-      patchLocal(id, (n) => ({ ...n, color }))
-      void sendLayout(id, { color })
-    },
-    [patchLocal, sendLayout],
+    [fail, patchLocal, supersedeLoads],
   )
 
   const createNote = useCallback(
-    async (at: { x: number; y: number }): Promise<Note | undefined> => {
+    async (n: CreateNote): Promise<Note | undefined> => {
       try {
-        const note = await notesApi.create({ ...at, ...NEW_NOTE_SIZE, color: 'yellow', content: '' })
+        const note = await notesApi.create(n)
         applyIncoming(note, false)
         return note
       } catch (err) {
@@ -433,5 +421,8 @@ export function useNotes() {
 
   const dismissError = useCallback(() => setError(null), [])
 
-  return { notes, error, dismissError, createNote, updateLayout, setColor, setContent, deleteNote, withdrawRevision }
+  /** The note as of the latest change, also before React rendered it. */
+  const getNote = useCallback((id: string) => notesRef.current.find((n) => n.id === id), [])
+
+  return { notes, getNote, error, dismissError, createNote, updateSettings, setContent, deleteNote, withdrawRevision }
 }

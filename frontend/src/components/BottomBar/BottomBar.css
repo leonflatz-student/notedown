@@ -6,6 +6,10 @@
     justify-content: space-between;
     padding: 0 2px;
 
+    & .button-group {
+      display: flex;
+    }
+
     & .icon-button,
     & .mode-toggle button {
       display: grid;
@@ -21,9 +25,14 @@
       width: 32px;
       height: 32px;
 
-      &:hover {
+      &:hover:not(:disabled) {
         background: var(--hover);
         color: var(--text-h);
+      }
+
+      &:disabled {
+        opacity: 0.35;
+        cursor: default;
       }
     }
 
@@ -48,15 +57,6 @@
           color: var(--accent);
         }
       }
-    }
-
-    & .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
   }
 }

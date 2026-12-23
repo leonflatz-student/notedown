@@ -1,21 +1,42 @@
 @layer components {
-  .settings-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    display: grid;
-    place-items: center;
-    background: #0000008c;
+  .settings-form {
+    & label {
+      color: var(--text-h);
+      font-weight: 600;
+    }
 
-    & .settings-island {
-      width: min(480px, calc(100vw - 32px));
-      min-height: 240px;
-      box-shadow: 0 12px 40px #00000059;
+    & .settings-optional {
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 400;
+    }
 
-      & h2 {
-        margin: 0;
-        padding: 16px 20px;
-        font-size: 16px;
+    & p {
+      margin: 2px 0 10px;
+      font-size: 13px;
+    }
+
+    & .settings-row {
+      display: flex;
+      gap: var(--gap);
+
+      & > input {
+        flex: 1;
+        min-width: 0;
+        padding: 7px 11px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg-app);
+        color: var(--text-h);
+      }
+    }
+
+    & .settings-status {
+      min-height: 20px;
+      margin: 8px 0 0;
+
+      &[data-error='true'] {
+        color: var(--danger);
       }
     }
   }

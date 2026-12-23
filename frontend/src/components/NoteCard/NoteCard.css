@@ -1,6 +1,9 @@
 @layer components {
   .note-card {
     position: absolute;
+    /* Cards stay light in dark mode, so native controls (scrollbars, caret) must too. */
+    color-scheme: light;
+    outline: none;
     display: flex;
     flex-direction: column;
     border-radius: 8px;
@@ -8,7 +11,7 @@
     background: var(--c);
     box-shadow: var(--note-shadow);
     overflow: hidden;
-    transition: opacity 0.15s;
+    transition: opacity 0.15s, box-shadow 0.15s;
 
     &[data-striped='true'] {
       background: repeating-linear-gradient(135deg, var(--c) 0 12px, var(--s) 12px 24px);
@@ -16,6 +19,16 @@
 
     &[data-dimmed='true'] {
       opacity: 0.25;
+    }
+
+    /* The active card: the same ring as a focused input. */
+    &[data-selected='true'] {
+      z-index: 1;
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      box-shadow:
+        0 0 0 7px var(--accent-soft),
+        var(--note-shadow-drag);
     }
 
     &[data-dragging='true'] {
@@ -39,7 +52,7 @@
         display: flex;
         align-items: center;
         gap: 4px;
-        color: color-mix(in oklab, var(--c) 30%, var(--note-text));
+        color: color-mix(in oklab, var(--c) 15%, var(--note-text));
         font-size: 11px;
         font-weight: 600;
         line-height: 1;
