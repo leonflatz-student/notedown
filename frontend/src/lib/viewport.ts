@@ -24,8 +24,8 @@ export interface Point {
 
 /** Distance between the dots of the canvas, in canvas units. */
 export const DOT_SPACING = 24
-/** Size of a cell of the grid on canvas and minimap, in canvas units: 10 dot distances. */
-export const GRID_CELL = 10 * DOT_SPACING
+/** Size of a cell of the grid on canvas and minimap, in canvas units: 15 dot distances. */
+export const GRID_CELL = 15 * DOT_SPACING
 
 export const MIN_ZOOM = 0.2
 export const MAX_ZOOM = 3

@@ -43,7 +43,7 @@ function scrollsInside(target: EventTarget, deltaY: number): boolean {
   return deltaY < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight
 }
 
-/** Squared paper: grid lines run along every tenth row of dots and take the place of the dots there. */
+/** Squared paper: grid lines run along every 15th row of dots and take the place of the dots there. */
 function paperStyle({ x, y, zoom }: Viewport) {
   const spacing = DOT_SPACING * zoom
   const cell = GRID_CELL * zoom
