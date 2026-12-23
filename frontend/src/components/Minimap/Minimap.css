@@ -1,31 +1,26 @@
 @layer components {
   .minimap {
-    display: flex;
-    flex-direction: column;
-
     & > .minimap-surface {
       position: relative;
-      flex: 1 1 0;
-      min-height: 0;
-      margin: 0 var(--gap) var(--gap);
+      height: 100%;
       overflow: hidden;
       cursor: crosshair;
       touch-action: none;
       user-select: none;
-      background: var(--bg-app);
-      border: 1px solid var(--border);
-      border-radius: 8px;
     }
 
     & .minimap-note {
       position: absolute;
-      min-width: 2px;
-      min-height: 2px;
-      border: 1px solid transparent;
-      border-radius: 2px;
-      background-origin: border-box;
+      min-width: 5px;
+      min-height: 4px;
+      border-radius: 1.5px;
+      background: var(--c);
       pointer-events: none;
       transition: opacity 0.15s;
+
+      &[data-striped='true'] {
+        background: repeating-linear-gradient(135deg, var(--c) 0 2px, var(--dot-stripe) 2px 4px);
+      }
 
       &[data-dimmed='true'] {
         opacity: 0.25;
@@ -37,7 +32,7 @@
       position: absolute;
       pointer-events: none;
       border: 1.5px solid var(--accent);
-      border-radius: 2px;
+      border-radius: 3px;
     }
 
     & .minimap-selection {

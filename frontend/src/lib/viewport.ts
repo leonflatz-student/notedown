@@ -29,6 +29,19 @@ export function clampZoom(zoom: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom))
 }
 
+const WHEEL_ZOOM_SPEED = 0.004
+const LINE_HEIGHT_PX = 16
+
+/** Wheel distance in pixels for one unit of the event's deltas (some browsers report lines). */
+export function wheelScale(e: WheelEvent): number {
+  return e.deltaMode === 1 ? LINE_HEIGHT_PX : 1
+}
+
+/** The zoom factor for a Ctrl+wheel or pinch event: above 1 zooms in. */
+export function wheelZoomFactor(e: WheelEvent): number {
+  return Math.exp(-e.deltaY * wheelScale(e) * WHEEL_ZOOM_SPEED)
+}
+
 export function screenToCanvas(v: Viewport, p: Point): Point {
   return { x: v.x + p.x / v.zoom, y: v.y + p.y / v.zoom }
 }

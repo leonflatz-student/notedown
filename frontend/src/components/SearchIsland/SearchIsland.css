@@ -3,21 +3,36 @@
     display: flex;
     flex-direction: column;
 
-    & > .search-input {
+    /* No box of its own: the field is part of the card, set off from the list by a hairline. */
+    & > .search-field {
       flex: none;
-      margin: 0 var(--gap) var(--gap);
-      padding: 6px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--bg-app);
-      color: var(--text-h);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      cursor: text;
+      transition: border-color 0.15s, color 0.15s;
 
-      &::placeholder {
-        color: var(--text);
+      &:focus-within {
+        border-color: var(--accent);
+        color: var(--accent);
       }
 
-      &:focus-visible {
-        outline-offset: 0;
+      & > input {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 0;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: var(--text-h);
+
+        &::placeholder {
+          color: var(--text);
+          opacity: 0.8;
+        }
       }
     }
 
@@ -30,7 +45,7 @@
       flex: 1 1 0;
       min-height: 0;
       margin: 0;
-      padding: 0 var(--gap) var(--gap);
+      padding: 6px;
       list-style: none;
       overflow-y: auto;
     }
@@ -62,33 +77,14 @@
     }
 
     & .search-dot {
-      --c: var(--note-yellow);
       flex: none;
-      width: 12px;
-      height: 12px;
-      border: 1px solid var(--c);
+      width: 14px;
+      height: 14px;
       border-radius: 50%;
       background: var(--c);
 
-      &[data-color='red'] {
-        --c: var(--note-red);
-      }
-
-      &[data-color='orange'] {
-        --c: var(--note-orange);
-      }
-
-      &[data-color='green'] {
-        --c: var(--note-green);
-      }
-
-      &[data-color='blue'] {
-        --c: var(--note-blue);
-      }
-
       &[data-striped='true'] {
-        background: linear-gradient(135deg, var(--c) 50%, transparent 50%);
-        background-origin: border-box;
+        background: repeating-linear-gradient(135deg, var(--c) 0 2.5px, var(--dot-stripe) 2.5px 5px);
       }
     }
   }

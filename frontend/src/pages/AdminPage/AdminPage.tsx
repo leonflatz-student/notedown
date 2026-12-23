@@ -106,7 +106,7 @@ export default function AdminPage() {
 
   return (
     <div className="admin-page">
-      <Island className="admin-list" title={`Review queue (${items.length})`}>
+      <Island className="admin-list" label={`Review queue (${items.length})`}>
         {error && <p className="admin-error" role="alert">{error}</p>}
         {loaded && items.length === 0 && !error && <p className="admin-empty">Nothing to review</p>}
         <ul>

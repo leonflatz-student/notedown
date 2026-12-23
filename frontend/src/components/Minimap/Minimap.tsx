@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { Note } from '../../api'
 import {
+  clampSpan,
   fitMap,
+  MINIMAP_DEFAULT_SPAN,
   rectToMinimap,
   rectToWorld,
+  spanBounds,
   toWorld,
   visibleRect,
   worldBounds,
   type MinimapMap,
 } from '../../lib/minimap'
 import { isStriped } from '../../lib/noteDisplay'
-import type { Point, Rect, Size, Viewport } from '../../lib/viewport'
+import { wheelZoomFactor, type Point, type Rect, type Size, type Viewport } from '../../lib/viewport'
 import Island from '../Island/Island'
 import './Minimap.css'
 
@@ -41,11 +44,15 @@ function px(r: Rect) {
   return { left: r.x, top: r.y, width: r.width, height: r.height }
 }
 
-/** Every note scaled into the bounds of all notes plus the current view. Click to center, drag to zoom to an area. */
+/**
+ * Every note and the current view, with room around them. Click to center, drag to zoom to an area,
+ * Ctrl+wheel to zoom the minimap itself.
+ */
 export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter, onFit }: MinimapProps) {
   const surfaceRef = useRef<HTMLDivElement>(null)
   const [box, setBox] = useState<Size>({ width: 0, height: 0 })
   const dragStart = useRef<Point | null>(null)
+  const [span, setSpan] = useState(MINIMAP_DEFAULT_SPAN)
   const [selection, setSelection] = useState<Rect | null>(null)
 
   useEffect(() => {
@@ -56,11 +63,24 @@ export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter,
     return () => observer.disconnect()
   }, [])
 
+  // React's onWheel is passive, but the browser's page zoom has to be prevented.
+  useEffect(() => {
+    const el = surfaceRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return
+      e.preventDefault()
+      setSpan((s) => clampSpan(s / wheelZoomFactor(e)))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
   const view = visibleRect(viewport, screenSize)
-  const map: MinimapMap | null = useMemo(
-    () => fitMap(worldBounds(notes, visibleRect(viewport, screenSize)), box),
-    [notes, viewport, screenSize, box],
-  )
+  const map: MinimapMap | null = useMemo(() => {
+    const visible = visibleRect(viewport, screenSize)
+    return fitMap(spanBounds(worldBounds(notes, visible), visible, span), box)
+  }, [notes, viewport, screenSize, span, box])
 
   /** Pointer position inside the surface, clamped to it. */
   function localPoint(e: PointerEvent<HTMLDivElement>): Point {
@@ -107,34 +127,29 @@ export default function Minimap({ notes, viewport, screenSize, dimmed, onCenter,
   }
 
   return (
-    <Island className="minimap" title="Overview">
+    <Island className="minimap" label="Overview">
       <div
         ref={surfaceRef}
         className="minimap-surface"
+        data-tour="minimap"
         role="img"
-        aria-label="Minimap. Click to center the view, drag to zoom to an area."
+        aria-label="Minimap. Click to center the view, drag to zoom to an area, Ctrl and scroll to zoom the map."
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={cancel}
       >
         {map &&
-          notes.map((n) => {
-            const color = `var(--note-${n.color})`
-            const r = rectToMinimap(map, n)
-            return (
-              <div
-                key={n.id}
-                className="minimap-note"
-                data-dimmed={dimmed(n)}
-                style={{
-                  ...px(r),
-                  background: isStriped(n) ? `linear-gradient(135deg, ${color} 50%, transparent 50%)` : color,
-                  borderColor: color,
-                }}
-              />
-            )
-          })}
+          notes.map((n) => (
+            <div
+              key={n.id}
+              className="minimap-note"
+              data-color={n.color}
+              data-striped={isStriped(n)}
+              data-dimmed={dimmed(n)}
+              style={px(rectToMinimap(map, n))}
+            />
+          ))}
         {map && <div className="minimap-view" style={px(rectToMinimap(map, view))} />}
         {selection && <div className="minimap-selection" style={px(selection)} />}
       </div>

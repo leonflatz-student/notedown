@@ -36,6 +36,10 @@ export default function Sidebar({ width, onWidthChange, children }: SidebarProps
 
   return (
     <aside className="sidebar" style={{ width }}>
+      <div className="sidebar-brand">
+        <img src="/favicon.svg" alt="" width={24} height={24} />
+        Notedown
+      </div>
       {children}
       <div
         className="sidebar-handle"

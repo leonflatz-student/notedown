@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import type { Note } from '../../api'
-import type { Point, Rect, Viewport } from '../../lib/viewport'
+import { wheelScale, wheelZoomFactor, type Point, type Rect, type Viewport } from '../../lib/viewport'
 import type { Mode } from '../BottomBar/BottomBar'
 import Island from '../Island/Island'
 import NoteCard from '../NoteCard/NoteCard'
@@ -8,8 +8,6 @@ import './Canvas.css'
 
 const DOT_SPACING = 24
 const DOT_RADIUS = 1.2
-const PINCH_SPEED = 0.004
-const LINE_HEIGHT_PX = 16
 
 interface CanvasProps {
   notes: Note[]
@@ -68,15 +66,15 @@ export default function Canvas({
     const el = containerRef.current
     if (!el) return
     const handler = (e: WheelEvent) => {
-      const scale = e.deltaMode === 1 ? LINE_HEIGHT_PX : 1
       if (e.ctrlKey) {
         e.preventDefault() // also blocks the browser's page zoom on pinch
         const r = el.getBoundingClientRect()
-        onZoomAt({ x: e.clientX - r.left, y: e.clientY - r.top }, Math.exp(-e.deltaY * scale * PINCH_SPEED))
+        onZoomAt({ x: e.clientX - r.left, y: e.clientY - r.top }, wheelZoomFactor(e))
         return
       }
       if (scrollsInside(e.target!, e.deltaY)) return
       e.preventDefault()
+      const scale = wheelScale(e)
       onPan(-e.deltaX * scale, -e.deltaY * scale)
     }
     el.addEventListener('wheel', handler, { passive: false })

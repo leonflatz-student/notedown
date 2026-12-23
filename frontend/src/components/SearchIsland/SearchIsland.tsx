@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { Note } from '../../api'
 import { displayContent, firstLine, isStriped, matchesQuery } from '../../lib/noteDisplay'
+import Icon from '../Icon/Icon'
 import Island from '../Island/Island'
 import './SearchIsland.css'
 
@@ -23,15 +24,17 @@ export default function SearchIsland({ notes, query, onQuery, onPick }: SearchIs
   )
 
   return (
-    <Island className="search-island" title="Notes">
-      <input
-        type="search"
-        className="search-input"
-        placeholder="Search notes"
-        aria-label="Search notes"
-        value={query}
-        onChange={(e) => onQuery(e.target.value)}
-      />
+    <Island className="search-island" label="Notes">
+      <label className="search-field" data-tour="search">
+        <Icon name="search" size={16} strokeWidth={2} />
+        <input
+          type="search"
+          placeholder="Search notes"
+          aria-label="Search notes"
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+        />
+      </label>
       {entries.length === 0 ? (
         <p className="search-empty">{notes.length === 0 ? 'No notes' : 'No matches'}</p>
       ) : (

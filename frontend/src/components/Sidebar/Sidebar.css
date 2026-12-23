@@ -8,6 +8,19 @@
     padding: var(--gap);
     min-height: 0;
 
+    & > .sidebar-brand {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 2px 6px;
+      color: var(--text-h);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      user-select: none;
+    }
+
     /* Drag handle fills the right padding, i.e. the gap between sidebar and canvas. */
     & > .sidebar-handle {
       position: absolute;
@@ -35,7 +48,7 @@
       /* The overview keeps a fixed height; the search list takes the rest. */
       &.minimap {
         flex: none;
-        height: 180px;
+        height: 190px;
       }
     }
   }
