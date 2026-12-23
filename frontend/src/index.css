@@ -31,17 +31,17 @@
 
 @layer tokens {
   :root {
-    /* Light theme. The app background is one shade darker than the islands. */
-    --text: #5d5676;
-    --text-h: #1c1533;
-    --bg-app: #e2deef;
-    --island-bg: #faf9fd;
-    --hover: #ece8f7;
-    --border: #d5cfe6;
-    --dot: #bdb5d3;
-    --accent: #7034ea;
-    --accent-soft: #7034ea26;
-    --danger: #d92626;
+    /* light-dark(light theme, dark theme). The app background is one shade darker than the islands. */
+    --text: light-dark(#5d5676, #a8a2c0);
+    --text-h: light-dark(#1c1533, #f0edfa);
+    --bg-app: light-dark(#e2deef, #121019);
+    --island-bg: light-dark(#faf9fd, #1d1a28);
+    --hover: light-dark(#ece8f7, #2b263b);
+    --border: light-dark(#c3badb, #342e47);
+    --dot: light-dark(#bdb5d3, #3e3754);
+    --accent: light-dark(#7034ea, #a885ff);
+    --accent-soft: light-dark(#7034ea26, #a885ff33);
+    --danger: light-dark(#d92626, #f87171);
 
     /* Filled buttons; the text on them is white in both themes. */
     --fill-accept: #15803d;
@@ -49,8 +49,8 @@
     --fill-accent: #7034ea;
 
     /* Line diff tints on the admin page. */
-    --diff-add-bg: #16a34a24;
-    --diff-del-bg: #dc262624;
+    --diff-add-bg: light-dark(#16a34a24, #4ade8026);
+    --diff-del-bg: light-dark(#dc262624, #f8717126);
 
     --font-sans: 'Inter Variable', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
@@ -84,21 +84,13 @@
     background: var(--bg-app);
   }
 
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --text: #a8a2c0;
-      --text-h: #f0edfa;
-      --bg-app: #121019;
-      --island-bg: #1d1a28;
-      --hover: #2b263b;
-      --border: #342e47;
-      --dot: #3e3754;
-      --accent: #a885ff;
-      --accent-soft: #a885ff33;
-      --danger: #f87171;
-      --diff-add-bg: #4ade8026;
-      --diff-del-bg: #f8717126;
-    }
+  /* The theme setting; without it (or with "system") the browser's preference counts. */
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
   }
 }
 
@@ -183,6 +175,43 @@
     &.decline {
       background: var(--fill-decline);
       color: #fff;
+    }
+  }
+
+  /* A small group of icon buttons: tools on the canvas, choices in the settings. */
+  .button-bar {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--island-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 2px 8px #0000001f;
+
+    & button {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 28px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text);
+      transition: background 0.15s, color 0.15s;
+
+      &:hover:not(:disabled) {
+        color: var(--text-h);
+      }
+
+      &:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      &[aria-pressed='true'] {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
     }
   }
 }

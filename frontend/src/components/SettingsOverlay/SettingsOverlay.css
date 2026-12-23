@@ -1,4 +1,29 @@
 @layer components {
+  .settings-theme {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-h);
+    font-weight: 600;
+
+    & > .button-bar {
+      box-shadow: none;
+
+      & > button {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: auto;
+        padding: 0 10px;
+        font-size: 13px;
+        font-weight: 550;
+      }
+    }
+  }
+
   .settings-form {
     & label {
       color: var(--text-h);

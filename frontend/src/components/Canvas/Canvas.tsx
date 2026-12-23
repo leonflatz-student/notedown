@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import type { Note } from '../../api'
 import { wheelScale, wheelZoomFactor, type Point, type Rect, type Viewport } from '../../lib/viewport'
 import type { Mode } from '../ModeToggle/ModeToggle'
@@ -29,6 +29,8 @@ interface CanvasProps {
   onContextMenu?(e: MouseEvent, noteId: string | null): void
   onUpdateLayout(id: string, l: Partial<Rect>): void
   onContent(id: string, text: string): void
+  /** Tools that float above the notes. */
+  children?: ReactNode
 }
 
 function onNote(target: EventTarget): boolean {
@@ -57,6 +59,7 @@ export default function Canvas({
   onContextMenu,
   onUpdateLayout,
   onContent,
+  children,
 }: CanvasProps) {
   const panning = useRef<{ x: number; y: number } | null>(null)
 
@@ -149,6 +152,7 @@ export default function Canvas({
         </div>
         {notes.length === 0 && <p className="canvas-hint">Right-click to add a note</p>}
       </div>
+      {children}
     </Island>
   )
 }

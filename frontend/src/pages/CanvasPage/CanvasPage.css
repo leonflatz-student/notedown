@@ -11,10 +11,17 @@
       margin: var(--gap) var(--gap) var(--gap) 0;
     }
 
-    & > .mode-toggle {
+    /* One row across the top of the canvas; only the buttons themselves catch the pointer. */
+    & .canvas-tools {
       position: absolute;
-      top: calc(var(--gap) * 2.5);
-      right: calc(var(--gap) * 2.5);
+      inset: 12px 12px auto;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+
+      & > * {
+        pointer-events: auto;
+      }
     }
 
     & > .canvas-error {

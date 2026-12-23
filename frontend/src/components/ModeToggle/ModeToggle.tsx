@@ -1,5 +1,4 @@
 import Icon, { type IconName } from '../Icon/Icon'
-import './ModeToggle.css'
 
 export type Mode = 'view' | 'edit'
 
@@ -15,7 +14,7 @@ const MODES: { mode: Mode; icon: IconName; label: string }[] = [
 
 export default function ModeToggle({ mode: current, onModeChange }: ModeToggleProps) {
   return (
-    <div className="mode-toggle" role="group" aria-label="Mode" data-tour="mode">
+    <div className="button-bar" role="group" aria-label="Mode" data-tour="mode">
       {MODES.map(({ mode, icon, label }) => (
         <button
           key={mode}

@@ -1,8 +1,6 @@
 @layer components {
   .note-card {
     position: absolute;
-    /* Cards stay light in dark mode, so native controls (scrollbars, caret) must too. */
-    color-scheme: light;
     outline: none;
     display: flex;
     flex-direction: column;
@@ -65,6 +63,8 @@
     }
 
     & > .note-body {
+      /* Notes stay light in dark mode, so native controls (scrollbars, caret) must too. */
+      color-scheme: light;
       flex: 1;
       min-height: 0;
       padding: 10px 12px;

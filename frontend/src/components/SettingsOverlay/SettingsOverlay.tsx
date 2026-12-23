@@ -1,7 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { profileApi } from '../../api'
+import { useTheme, type Theme } from '../../hooks/useTheme'
+import Icon, { type IconName } from '../Icon/Icon'
 import Modal from '../Modal/Modal'
 import './SettingsOverlay.css'
+
+const THEMES: { theme: Theme; label: string; icon: IconName }[] = [
+  { theme: 'light', label: 'Light', icon: 'sun' },
+  { theme: 'dark', label: 'Dark', icon: 'moon' },
+  { theme: 'system', label: 'System', icon: 'monitor' },
+]
 
 type Status = { kind: 'loading' | 'idle' | 'saving' | 'saved' } | { kind: 'error'; message: string }
 
@@ -10,6 +18,7 @@ function toError(e: unknown): Status {
 }
 
 export default function SettingsOverlay({ onClose }: { onClose(): void }) {
+  const [theme, setTheme] = useTheme()
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState<Status>({ kind: 'loading' })
 
@@ -44,6 +53,17 @@ export default function SettingsOverlay({ onClose }: { onClose(): void }) {
 
   return (
     <Modal title="Settings" onClose={onClose}>
+      <div className="settings-theme">
+        <span id="settings-theme-label">Theme</span>
+        <div className="button-bar" role="group" aria-labelledby="settings-theme-label">
+          {THEMES.map((t) => (
+            <button key={t.theme} type="button" aria-pressed={theme === t.theme} onClick={() => setTheme(t.theme)}>
+              <Icon name={t.icon} size={15} />
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
       <form className="settings-form" onSubmit={(e) => void save(e)}>
         <label htmlFor="settings-email">
           Email <span className="settings-optional">optional</span>

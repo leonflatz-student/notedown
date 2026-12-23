@@ -1,4 +1,5 @@
 import type { PointerEvent, KeyboardEvent, ReactNode } from 'react'
+import Icon from '../Icon/Icon'
 import './Sidebar.css'
 
 export const SIDEBAR_MIN = 220
@@ -7,10 +8,12 @@ export const SIDEBAR_MAX = 480
 interface SidebarProps {
   width: number
   onWidthChange(width: number): void
+  onOpenSettings(): void
+  onOpenHelp(): void
   children?: ReactNode
 }
 
-export default function Sidebar({ width, onWidthChange, children }: SidebarProps) {
+export default function Sidebar({ width, onWidthChange, onOpenSettings, onOpenHelp, children }: SidebarProps) {
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -36,10 +39,18 @@ export default function Sidebar({ width, onWidthChange, children }: SidebarProps
 
   return (
     <aside className="sidebar" style={{ width }}>
-      <div className="sidebar-brand">
+      <header className="sidebar-header">
         <img src="/favicon.svg" alt="" width={24} height={24} />
-        Notedown
-      </div>
+        <span className="sidebar-name">Notedown</span>
+        <div className="sidebar-actions" data-tour="help">
+          <button type="button" title="Settings" aria-label="Settings" onClick={onOpenSettings}>
+            <Icon name="settings" />
+          </button>
+          <button type="button" title="Help" aria-label="Help" onClick={onOpenHelp}>
+            <Icon name="help" />
+          </button>
+        </div>
+      </header>
       {children}
       <div
         className="sidebar-handle"

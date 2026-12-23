@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
 import type { Note } from '../../api'
 import Canvas from '../../components/Canvas/Canvas'
-import BottomBar from '../../components/BottomBar/BottomBar'
 import ContextMenu, { type MenuItem } from '../../components/ContextMenu/ContextMenu'
 import HelpOverlay from '../../components/HelpOverlay/HelpOverlay'
+import HistoryButtons from '../../components/HistoryButtons/HistoryButtons'
 import Minimap from '../../components/Minimap/Minimap'
 import ModeToggle, { type Mode } from '../../components/ModeToggle/ModeToggle'
 import NoteSearch from '../../components/NoteSearch/NoteSearch'
@@ -152,16 +152,13 @@ export default function CanvasPage() {
 
   return (
     <div className="canvas-page" data-mode={mode}>
-      <Sidebar width={sidebarWidth} onWidthChange={(w) => setSidebarWidth(clampWidth(w))}>
+      <Sidebar
+        width={sidebarWidth}
+        onWidthChange={(w) => setSidebarWidth(clampWidth(w))}
+        onOpenSettings={() => setOverlay('settings')}
+        onOpenHelp={() => setOverlay('help')}
+      >
         <NoteSearch notes={notes} query={query} onQuery={setQuery} onPick={pickNote} />
-        <BottomBar
-          canUndo={canUndo}
-          canRedo={canRedo}
-          onUndo={undo}
-          onRedo={redo}
-          onOpenSettings={() => setOverlay('settings')}
-          onOpenHelp={() => setOverlay('help')}
-        />
         <Minimap
           notes={notes}
           viewport={viewport}
@@ -186,8 +183,12 @@ export default function CanvasPage() {
         onContextMenu={openMenu}
         onUpdateLayout={updateSettings}
         onContent={setContent}
-      />
-      <ModeToggle mode={mode} onModeChange={setMode} />
+      >
+        <div className="canvas-tools">
+          <HistoryButtons canUndo={canUndo} canRedo={canRedo} onUndo={undo} onRedo={redo} />
+          <ModeToggle mode={mode} onModeChange={setMode} />
+        </div>
+      </Canvas>
       {error && (
         <div className="canvas-error" role="alert">
           <span>{error}</span>
