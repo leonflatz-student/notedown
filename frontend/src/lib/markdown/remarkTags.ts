@@ -6,7 +6,8 @@ interface MdNode {
   data?: { hName?: string; hProperties?: Record<string, unknown> }
 }
 
-const TAG = /(^|\s)#([\p{L}\p{N}_\-/]+)/gu
+/** A '#tag' at the start or after whitespace; group 2 is its name. */
+export const TAG = /(^|\s)#([\p{L}\p{N}_\-/]+)/gu
 
 function splitText(value: string): MdNode[] | null {
   const out: MdNode[] = []

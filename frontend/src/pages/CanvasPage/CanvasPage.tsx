@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react'
 import type { Note } from '../../api'
 import Canvas from '../../components/Canvas/Canvas'
 import ContextMenu, { type MenuItem } from '../../components/ContextMenu/ContextMenu'
@@ -15,6 +15,7 @@ import { useNoteHistory } from '../../hooks/useNoteHistory'
 import { useNotes } from '../../hooks/useNotes'
 import { useViewport } from '../../hooks/useViewport'
 import { matchesQuery } from '../../lib/noteDisplay'
+import { matchesFilter, NO_FILTER } from '../../lib/noteFilter'
 import { screenToCanvas, type Point } from '../../lib/viewport'
 import './CanvasPage.css'
 
@@ -58,11 +59,16 @@ export default function CanvasPage() {
     useNoteHistory(noteActions)
   const [menu, setMenu] = useState<MenuState | null>(null)
   const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState(NO_FILTER)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
 
-  // Stable per query so the memoised note cards only re-render when the match set can change.
-  const dimmed = useCallback((n: Note) => !matchesQuery(n, query), [query])
+  // Kept as a set, because the canvas and the minimap ask for every note each time the view moves.
+  const matching = useMemo(
+    () => new Set(notes.filter((n) => matchesQuery(n, query) && matchesFilter(n, filter)).map((n) => n.id)),
+    [notes, query, filter],
+  )
+  const dimmed = (n: Note) => !matching.has(n.id)
   const pickNote = (n: Note) => {
     centerOn({ x: n.x + n.width / 2, y: n.y + n.height / 2 })
     setSelectedId(n.id)
@@ -99,6 +105,7 @@ export default function CanvasPage() {
   useEffect(() => {
     if (!shortcutsOn) return
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof Element && e.target.closest('[popover]')) return // the filter panel has its own keys
       const field = e.target instanceof Element ? e.target.closest('input, textarea') : null
       const key = e.key.toLowerCase()
       if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
@@ -157,7 +164,16 @@ export default function CanvasPage() {
         onOpenSettings={() => setOverlay('settings')}
         onOpenHelp={() => setOverlay('help')}
       >
-        <NoteSearch notes={notes} query={query} onQuery={setQuery} selectedId={selectedId} onPick={pickNote} />
+        <NoteSearch
+          notes={notes}
+          matching={matching}
+          query={query}
+          onQuery={setQuery}
+          filter={filter}
+          onFilter={setFilter}
+          selectedId={selectedId}
+          onPick={pickNote}
+        />
         <Minimap
           notes={notes}
           viewport={viewport}

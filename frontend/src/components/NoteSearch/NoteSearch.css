@@ -10,21 +10,30 @@
       flex: none;
       display: flex;
       align-items: center;
-      gap: 10px;
       height: 36px;
-      padding: 0 12px;
+      padding-right: 4px;
       border-radius: 10px;
       background: var(--well);
       color: var(--text);
-      cursor: text;
       transition: box-shadow 0.15s, color 0.15s;
 
-      &:focus-within {
+      &:has(input:focus) {
         box-shadow: 0 0 0 2px var(--accent);
         color: var(--accent);
       }
 
-      & > input {
+      & > label {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 100%;
+        padding-left: 12px;
+        cursor: text;
+      }
+
+      & input {
         flex: 1;
         min-width: 0;
         padding: 0;
@@ -42,55 +51,34 @@
     & > .search-list {
       flex: 1 1 0;
       min-height: 0;
-      overflow-y: auto;
+      margin: 0;
       /* No scrollbar, so rows are as wide as the search field; the fade shows that the list goes on. */
+      padding: 0 0 24px;
+      list-style: none;
+      overflow-y: auto;
       scrollbar-width: none;
-      padding-bottom: 24px;
       mask-image: linear-gradient(to top, transparent, #000 24px);
-
-      & > section + section {
-        margin-top: 16px;
-      }
-
-      & ul {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
     }
 
-    & .search-empty {
+    & > .search-empty {
+      flex: 1;
       margin: 0;
       padding: 4px 12px;
     }
 
-    & .search-group {
-      display: flex;
-      justify-content: space-between;
-      margin: 0 0 4px;
-      padding: 0 12px;
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 500;
-
-      & > span {
-        font-variant-numeric: tabular-nums;
-      }
-    }
-
-    /* The dot column is as wide as the search icon, so titles, previews and the search text share one left edge. */
+    /* The dot column is as wide as the search icon, so the titles line up with the search text. */
     & .search-entry {
       display: grid;
       grid-template-columns: 16px minmax(0, 1fr) auto;
       column-gap: 10px;
       align-items: center;
       width: 100%;
-      padding: 7px 12px;
+      height: 32px;
+      padding: 0 12px;
       border: 0;
-      border-radius: 10px;
+      border-radius: 8px;
       background: transparent;
       color: var(--text);
-      font-size: 12px;
       text-align: left;
       transition: background 0.15s;
 
@@ -107,21 +95,15 @@
       }
     }
 
-    & .search-title,
-    & .search-preview {
+    & .search-title {
       overflow: hidden;
+      color: var(--text-h);
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    & .search-title {
-      color: var(--text-h);
-      font-size: 14px;
-      font-weight: 550;
-    }
-
-    & .search-preview {
-      grid-column: 2 / -1;
+    & .search-time {
+      font-size: 12px;
     }
 
     & .search-dot {

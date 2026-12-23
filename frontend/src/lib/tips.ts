@@ -17,7 +17,7 @@ export const TIPS: readonly Tip[] = [
   },
   {
     title: 'Find notes',
-    text: 'Search filters this list and fades everything else on the canvas. Click an entry to jump to that note.',
+    text: 'Search this list or filter it by color, status and tag. Everything else fades on the canvas. Click an entry to jump to that note.',
     target: 'search',
   },
   {

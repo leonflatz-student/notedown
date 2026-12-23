@@ -1,0 +1,143 @@
+@layer components {
+  .filter-button {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text);
+    transition: background 0.15s, color 0.15s;
+
+    &:hover {
+      background: var(--hover);
+      color: var(--text-h);
+    }
+
+    &[data-active='true'] {
+      color: var(--accent);
+    }
+
+    & > .filter-count {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      min-width: 15px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--fill-accent);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 15px;
+      text-align: center;
+    }
+  }
+
+  .filter-panel {
+    position: fixed;
+    inset: auto;
+    width: 288px;
+    margin: 0;
+    padding: 14px 16px 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--island-bg);
+    color: var(--text);
+    box-shadow: 0 12px 36px #00000047;
+
+    & > header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      & > h2 {
+        margin: 0;
+        font-size: 15px;
+        letter-spacing: -0.015em;
+      }
+    }
+
+    & > h3 {
+      margin: 14px 0 8px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    & .filter-clear {
+      padding: 2px 0;
+      border: 0;
+      background: none;
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 550;
+
+      &:disabled {
+        visibility: hidden;
+      }
+    }
+
+    & .filter-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    & .filter-tags {
+      max-height: 168px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+    }
+
+    & .filter-color {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      margin-right: 4px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: var(--c);
+      color: var(--note-text);
+
+      &[aria-pressed='true'] {
+        box-shadow:
+          0 0 0 2px var(--island-bg),
+          0 0 0 4px var(--accent);
+      }
+    }
+
+    & .filter-chip {
+      max-width: 100%;
+      padding: 4px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--hover);
+      color: var(--text-h);
+      font-size: 13px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &:hover {
+        background: var(--accent-soft);
+      }
+
+      &[aria-pressed='true'] {
+        background: var(--fill-accent);
+        color: #fff;
+      }
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+  }
+}
