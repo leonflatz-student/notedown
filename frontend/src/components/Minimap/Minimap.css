@@ -5,6 +5,7 @@
     height: 180px;
     overflow: hidden;
     border: 1px solid var(--border);
+    border-radius: var(--island-radius);
     background: var(--well);
 
     & > .minimap-surface {
@@ -20,6 +21,7 @@
       position: absolute;
       min-width: 5px;
       min-height: 4px;
+      border-radius: 1.5px;
       background: var(--c);
       pointer-events: none;
       transition: opacity 0.15s;
@@ -38,6 +40,7 @@
       position: absolute;
       pointer-events: none;
       border: 1.5px solid var(--accent);
+      border-radius: 3px;
     }
 
     & .minimap-selection {
