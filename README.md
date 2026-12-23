@@ -13,6 +13,14 @@ TypeScript with Vite (`frontend/`).
 
 ## Run
 
+Start both from Git Bash on Windows. Each app opens in its own window; press Ctrl+C there or close it to stop that app:
+
+```
+./dev.sh
+```
+
+Or start them separately.
+
 API (http://localhost:5070). In Development the database is created and migrated automatically:
 
 ```
