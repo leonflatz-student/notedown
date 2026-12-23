@@ -1,5 +1,5 @@
 @layer components {
-  /* The same surface as the search field: the two close off the list at the top and bottom. */
+  /* The same surface as the canvas, which it is a small version of. */
   .minimap {
     flex: none;
     /* As high as the sidebar is wide, but never more than half the window, so the list keeps its room. */
@@ -8,7 +8,7 @@
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: var(--island-radius);
-    background: var(--well);
+    background: var(--island-bg);
 
     & > .minimap-surface {
       position: relative;
