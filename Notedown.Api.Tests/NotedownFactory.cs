@@ -10,6 +10,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.AspNetCore.SignalR;
 using Notedown.Api.Data;
 using Notedown.Api.Hubs;
+using Notedown.Api.Services;
 
 namespace Notedown.Api.Tests;
 
@@ -19,7 +20,10 @@ public class NotedownFactory : WebApplicationFactory<Program>
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
 
     /// <summary>Stands in for the real hub context; tests assert on what the controllers pushed.</summary>
-    public RecordingHubContext Hub { get; } = new();
+    public RecordingHubContext<NotesHub> Hub { get; } = new();
+
+    /// <summary>The same for the admin page's hub.</summary>
+    public RecordingHubContext<AdminHub> AdminHub { get; } = new();
 
     public NotedownFactory()
     {
@@ -46,6 +50,11 @@ public class NotedownFactory : WebApplicationFactory<Program>
 
             services.RemoveAll<IHubContext<NotesHub>>();
             services.AddSingleton<IHubContext<NotesHub>>(Hub);
+            services.RemoveAll<IHubContext<AdminHub>>();
+            services.AddSingleton<IHubContext<AdminHub>>(AdminHub);
+
+            // Tests run the cleanup themselves; the timer would share their single connection.
+            services.Remove(services.Single(s => s.ImplementationType == typeof(NoteCleanupWorker)));
         });
     }
 

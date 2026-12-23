@@ -373,10 +373,10 @@ public class NotesApiTests : IClassFixture<NotedownFactory>
     [Fact]
     public void Validator_rejects_non_finite_numbers()
     {
-        Assert.NotNull(NoteValidation.Validate(double.NaN, null, null, null, null, null));
-        Assert.NotNull(NoteValidation.Validate(null, double.PositiveInfinity, null, null, null, null));
-        Assert.NotNull(NoteValidation.Validate(null, null, double.NaN, null, null, null));
-        Assert.NotNull(NoteValidation.Validate(null, null, null, double.NegativeInfinity, null, null));
-        Assert.Null(NoteValidation.Validate(1, 2, 3, 4, NoteColor.Red, "ok"));
+        Assert.NotNull(NoteValidation.Validate(double.NaN, null, null, null, null, null, null));
+        Assert.NotNull(NoteValidation.Validate(null, double.PositiveInfinity, null, null, null, null, null));
+        Assert.NotNull(NoteValidation.Validate(null, null, double.NaN, null, null, null, null));
+        Assert.NotNull(NoteValidation.Validate(null, null, null, double.NegativeInfinity, null, null, null));
+        Assert.Null(NoteValidation.Validate(1, 2, 3, 4, NoteColor.Red, "ok", null));
     }
 }

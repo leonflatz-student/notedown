@@ -124,4 +124,25 @@ public class BroadcastTests : IClassFixture<NotedownFactory>
         Assert.Contains(sent, s => s is { Target: "all", Method: "noteUpserted" });
         Assert.Contains(sent, s => s.Target == GroupA && s.Method == "revisionChanged");
     }
+
+    [Fact]
+    public async Task Proposals_notify_the_admin_hub_without_any_data()
+    {
+        var global = await MakeGlobal(_factory, Guid.NewGuid(), "public");
+        _factory.AdminHub.Clear();
+
+        await Patch(_a, global.Id, new { content = "mine" });
+
+        var sent = Assert.Single(_factory.AdminHub.Sent);
+        Assert.Equal(("all", "reviewsChanged"), (sent.Target, sent.Method));
+        Assert.Empty(sent.Args);
+    }
+
+    [Fact]
+    public async Task Admin_hub_requires_credentials()
+    {
+        const string negotiate = "/api/admin/hub/negotiate?negotiateVersion=1";
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, (await _a.PostAsync(negotiate, null)).StatusCode);
+        Assert.True((await _factory.CreateAdminClient().PostAsync(negotiate, null)).IsSuccessStatusCode);
+    }
 }

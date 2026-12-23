@@ -13,6 +13,8 @@ public class Note
     public ReviewStatus? ReviewStatus { get; set; }
     public Guid? Creator { get; set; }
     public string? CreatorEmail { get; set; }
+    /// <summary>The note is deleted after this many days without a change.</summary>
+    public int RetentionDays { get; set; } = NoteLimits.DefaultRetentionDays;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public List<NoteRevision> Revisions { get; set; } = [];

@@ -5,7 +5,8 @@ namespace Notedown.Api.Dtos;
 public static class NoteValidation
 {
     /// <summary>Returns an error message, or null when the input is valid. Null arguments are skipped.</summary>
-    public static string? Validate(double? x, double? y, double? width, double? height, NoteColor? color, string? content)
+    public static string? Validate(double? x, double? y, double? width, double? height, NoteColor? color,
+        string? content, int? retentionDays)
     {
         if (x is { } vx && !double.IsFinite(vx)) return "x must be a finite number.";
         if (y is { } vy && !double.IsFinite(vy)) return "y must be a finite number.";
@@ -14,6 +15,8 @@ public static class NoteValidation
         if (color is { } c && !Enum.IsDefined(c)) return "color is not a valid color.";
         if (content is { Length: > NoteLimits.MaxContent })
             return $"content must be at most {NoteLimits.MaxContent} characters.";
+        if (retentionDays is < NoteLimits.MinRetentionDays or > NoteLimits.MaxRetentionDays)
+            return $"retentionDays must be between {NoteLimits.MinRetentionDays} and {NoteLimits.MaxRetentionDays}.";
         return null;
     }
 

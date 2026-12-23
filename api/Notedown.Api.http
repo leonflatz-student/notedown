@@ -39,3 +39,13 @@ Authorization: Basic YWRtaW46YWRtaW4=
 { "submittedAt": "2026-01-01T00:00:00.000Z" }
 
 ###
+
+
+# This browser's optional email. An empty string removes it.
+PUT {{Notedown.Api_HostAddress}}/api/profiles/me
+Content-Type: application/json
+X-Client-Id: {{clientId}}
+
+{ "email": "me@example.com" }
+
+###

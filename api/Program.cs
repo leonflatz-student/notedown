@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Notedown.Api.Data;
 using Notedown.Api.Hubs;
 using Notedown.Api.Http;
+using Notedown.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,8 @@ builder.Services.AddControllers()
 builder.Services.AddSignalR()
     .AddJsonProtocol(options => options.PayloadSerializerOptions.AddCamelCaseEnums());
 builder.Services.AddScoped<NoteBroadcaster>();
+builder.Services.AddScoped<NoteCleanup>();
+builder.Services.AddHostedService<NoteCleanupWorker>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -42,6 +45,8 @@ app.UseWhen(
 app.UseAuthorization();
 app.MapControllers();
 app.MapHub<NotesHub>("/hubs/notes");
+// Below /api/admin, so the Basic auth middleware above guards it like the admin controller.
+app.MapHub<AdminHub>("/api/admin/hub");
 
 app.Run();
 

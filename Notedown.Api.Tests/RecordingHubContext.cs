@@ -1,10 +1,9 @@
 using Microsoft.AspNetCore.SignalR;
-using Notedown.Api.Hubs;
 
 namespace Notedown.Api.Tests;
 
-/// <summary>Records what the app would push through <see cref="NotesHub"/> instead of sending it.</summary>
-public class RecordingHubContext : IHubContext<NotesHub>
+/// <summary>Records what the app would push through <typeparamref name="THub"/> instead of sending it.</summary>
+public class RecordingHubContext<THub> : IHubContext<THub> where THub : Hub
 {
     private readonly List<(string Target, string Method, object?[] Args)> _sent = [];
 
@@ -28,7 +27,7 @@ public class RecordingHubContext : IHubContext<NotesHub>
         lock (_sent) _sent.Add((target, method, args));
     }
 
-    private sealed class Proxy(RecordingHubContext owner, string target) : IClientProxy
+    private sealed class Proxy(RecordingHubContext<THub> owner, string target) : IClientProxy
     {
         public Task SendCoreAsync(string method, object?[] args, CancellationToken cancellationToken = default)
         {
@@ -37,7 +36,7 @@ public class RecordingHubContext : IHubContext<NotesHub>
         }
     }
 
-    private sealed class RecordingClients(RecordingHubContext owner) : IHubClients
+    private sealed class RecordingClients(RecordingHubContext<THub> owner) : IHubClients
     {
         public IClientProxy All => new Proxy(owner, "all");
         public IClientProxy Group(string groupName) => new Proxy(owner, $"group:{groupName}");

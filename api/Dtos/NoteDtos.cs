@@ -14,10 +14,13 @@ public record NoteDto(
     double Height,
     NoteState State,
     ReviewStatus? ReviewStatus,
+    int RetentionDays,
     RevisionDto? MyRevision,
     DateTime CreatedAt,
     DateTime UpdatedAt);
 
-public record CreateNoteRequest(double X, double Y, double Width, double Height, NoteColor Color, string? Content);
+public record CreateNoteRequest(
+    double X, double Y, double Width, double Height, NoteColor Color, string? Content, int? RetentionDays);
 
-public record PatchNoteRequest(double? X, double? Y, double? Width, double? Height, NoteColor? Color, string? Content);
+public record PatchNoteRequest(
+    double? X, double? Y, double? Width, double? Height, NoteColor? Color, string? Content, int? RetentionDays);

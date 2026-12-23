@@ -45,6 +45,9 @@ namespace Notedown.Api.Migrations
                     b.Property<double>("Height")
                         .HasColumnType("REAL");
 
+                    b.Property<int>("RetentionDays")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("ReviewStatus")
                         .HasColumnType("TEXT");
 
@@ -110,6 +113,21 @@ namespace Notedown.Api.Migrations
                         .IsUnique();
 
                     b.ToTable("Revisions");
+                });
+
+            modelBuilder.Entity("Notedown.Api.Models.Profile", b =>
+                {
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("ClientId");
+
+                    b.ToTable("Profiles");
                 });
 
             modelBuilder.Entity("Notedown.Api.Models.NoteRevision", b =>

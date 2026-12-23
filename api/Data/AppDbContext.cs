@@ -8,6 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Note> Notes => Set<Note>();
     public DbSet<NoteRevision> Revisions => Set<NoteRevision>();
+    public DbSet<Profile> Profiles => Set<Profile>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -35,6 +36,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             revision.Property(r => r.Kind).HasConversion<string>();
             revision.Property(r => r.Status).HasConversion<string>();
             revision.HasIndex(r => new { r.NoteId, r.Creator }).IsUnique();
+        });
+
+        modelBuilder.Entity<Profile>(profile =>
+        {
+            profile.HasKey(p => p.ClientId);
+            profile.Property(p => p.ClientId).ValueGeneratedNever();
+            profile.Property(p => p.Email).HasMaxLength(NoteLimits.MaxEmail);
         });
     }
 }

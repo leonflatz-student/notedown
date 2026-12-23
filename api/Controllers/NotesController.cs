@@ -38,7 +38,7 @@ public class NotesController(AppDbContext db, NoteBroadcaster broadcaster) : Con
     {
         if (Request.GetClientId() is not { } clientId) return MissingClientId();
         if (NoteValidation.Validate(request.X, request.Y, request.Width, request.Height, request.Color,
-                request.Content) is { } error)
+                request.Content, request.RetentionDays) is { } error)
             return Problem(detail: error, statusCode: StatusCodes.Status400BadRequest);
 
         var content = request.Content ?? "";
@@ -52,6 +52,7 @@ public class NotesController(AppDbContext db, NoteBroadcaster broadcaster) : Con
             Height = NoteValidation.ClampHeight(request.Height),
             State = NoteState.Local,
             ReviewStatus = string.IsNullOrWhiteSpace(content) ? null : ReviewStatus.Pending,
+            RetentionDays = request.RetentionDays ?? NoteLimits.DefaultRetentionDays,
             Creator = clientId,
         };
         db.Notes.Add(note);
@@ -67,7 +68,7 @@ public class NotesController(AppDbContext db, NoteBroadcaster broadcaster) : Con
     {
         if (Request.GetClientId() is not { } clientId) return MissingClientId();
         if (NoteValidation.Validate(request.X, request.Y, request.Width, request.Height, request.Color,
-                request.Content) is { } error)
+                request.Content, request.RetentionDays) is { } error)
             return Problem(detail: error, statusCode: StatusCodes.Status400BadRequest);
 
         var note = await FindVisibleAsync(id, clientId);
@@ -79,13 +80,14 @@ public class NotesController(AppDbContext db, NoteBroadcaster broadcaster) : Con
         if (request.Width is { } width) note.Width = NoteValidation.ClampWidth(width);
         if (request.Height is { } height) note.Height = NoteValidation.ClampHeight(height);
         if (request.Color is { } color) note.Color = color;
+        if (request.RetentionDays is { } retentionDays) note.RetentionDays = retentionDays;
 
-        var layoutChanged = request.X is not null || request.Y is not null || request.Width is not null
-            || request.Height is not null || request.Color is not null;
+        var settingsChanged = request.X is not null || request.Y is not null || request.Width is not null
+            || request.Height is not null || request.Color is not null || request.RetentionDays is not null;
 
         // Only touch the note when it changed itself. A global content patch only changes the caller's revision (which
         // has its own UpdatedAt), so the note's timestamp must not leak that someone proposed an edit.
-        if (layoutChanged || (request.Content is not null && note.State == NoteState.Local)) note.UpdatedAt = now;
+        if (settingsChanged || (request.Content is not null && note.State == NoteState.Local)) note.UpdatedAt = now;
 
         NoteRevision? mine;
         if (request.Content is { } content && note.State == NoteState.Global)
@@ -104,7 +106,7 @@ public class NotesController(AppDbContext db, NoteBroadcaster broadcaster) : Con
             }
 
             // Global content only changes the caller's private revision, so a content-only patch has no public event.
-            if (layoutChanged) await broadcaster.NoteUpserted(note);
+            if (settingsChanged) await broadcaster.NoteUpserted(note);
             await broadcaster.RevisionChanged(id, clientId, mine);
         }
         else
